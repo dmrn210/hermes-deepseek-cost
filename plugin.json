@@ -1,0 +1,27 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "deepseek-quota",
+  "version": "1.0.0",
+  "description": "Status-bar chip for Hermes Agent Desktop: the running session's DeepSeek spend, the active tariff window and the account balance.",
+  "author": {
+    "name": "Evgeny",
+    "url": "https://github.com/dmrn210"
+  },
+  "homepage": "https://github.com/dmrn210/hermes-deepseek-quota",
+  "repository": "https://github.com/dmrn210/hermes-deepseek-quota",
+  "license": "MIT",
+  "keywords": [
+    "deepseek",
+    "cost",
+    "spend",
+    "balance",
+    "status-bar",
+    "desktop"
+  ],
+  "extensions": {
+    "com.nousresearch.hermes": {
+      "dashboard": "dashboard/plugin_api.py",
+      "desktop": "plugin.js"
+    }
+  }
+}
