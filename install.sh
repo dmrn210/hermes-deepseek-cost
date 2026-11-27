@@ -1,13 +1,21 @@
 #!/bin/sh
-# deepseek-quota - copies both plugin halves into your Hermes home. Does not touch config.
+# deepseek-quota - installs the package into your Hermes home. Does not touch config.
 set -eu
 H="${HERMES_HOME:-$HOME/.hermes}"
 [ -d "$H" ] || { echo "Hermes home not found: $H (set HERMES_HOME)" >&2; exit 1; }
 
-mkdir -p "$H/desktop-plugins" "$H/plugins"
-cp -R "desktop-plugins/deepseek-quota" "$H/desktop-plugins/"
-cp -R "plugins/deepseek-quota" "$H/plugins/"
-echo "copied into $H"
+# 1. the whole package: manifest + desktop half + dashboard backend
+pkg="$H/plugins/deepseek-quota"
+mkdir -p "$pkg"
+cp -R plugin.json plugin.js README.md LICENSE dashboard docs "$pkg"/ 2>/dev/null || \
+  cp -R plugin.json plugin.js dashboard "$pkg"/
+echo "package:  $(pwd) -> $pkg"
+
+# 2. the desktop half where the app loads plugins from
+desktop="$H/desktop-plugins/deepseek-quota"
+mkdir -p "$desktop"
+cp plugin.js "$desktop"/
+echo "desktop:  plugin.js -> $desktop"
 
 cat <<'TXT'
 

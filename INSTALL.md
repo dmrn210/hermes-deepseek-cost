@@ -1,65 +1,69 @@
 # Installing deepseek-quota
 
-Four things have to line up: the two plugin folders, the `plugins.enabled` list, a DeepSeek
-key, and a Hermes build with the dashboard-plugin system (v0.23.x and newer).
+The repository is one Hermes **unified package**: `plugin.json` (the manifest), `plugin.js` (the
+desktop status-bar half) and `dashboard/plugin_api.py` (the balance backend). Hermes can install
+it straight from GitHub.
 
 `<HERMES_HOME>` below is `%LOCALAPPDATA%\hermes` on Windows and `~/.hermes` on macOS/Linux.
 
-## 1. Copy the two halves
-
-| from this repo | to |
-|---|---|
-| `desktop-plugins/deepseek-quota` | `<HERMES_HOME>/desktop-plugins/deepseek-quota` |
-| `plugins/deepseek-quota` | `<HERMES_HOME>/plugins/deepseek-quota` |
-
-Windows:
-
-```powershell
-powershell -ExecutionPolicy Bypass -File .\install.ps1
-```
-
-macOS / Linux:
+## The short way
 
 ```bash
-sh ./install.sh
+hermes plugins install dmrn210/hermes-deepseek-quota
 ```
 
-Both scripts only copy files. Neither touches your config.
+The installer clones the repo into `<HERMES_HOME>/plugins/deepseek-quota`, enables the plugin, and
+Hermes publishes the desktop half into `<HERMES_HOME>/desktop-plugins/deepseek-quota` on the next
+start. Restart Hermes afterwards — the Python backend is mounted at startup.
 
-## 2. Enable the plugin
+If you would rather review before enabling:
 
-The dashboard plugin system only mounts what is listed in `plugins.enabled`. Keep whatever is
-already there and append `deepseek-quota`:
+```bash
+hermes plugins install dmrn210/hermes-deepseek-quota --no-enable   # install disabled
+hermes plugins enable deepseek-quota                               # turn it on later
+```
+
+Updates and removal use the same door: `hermes plugins update deepseek-quota`,
+`hermes plugins remove deepseek-quota`.
+
+## The manual way (offline, or no plugin installer)
+
+Unpack `deepseek-quota-1.0.zip` as the package folder:
+
+```bash
+cp -r deepseek-quota-1.0 "$HERMES_HOME/plugins/deepseek-quota"
+```
+
+Then either restart Hermes twice — the desktop half is published on the first start — or copy it
+yourself right away:
+
+```bash
+mkdir -p "$HERMES_HOME/desktop-plugins/deepseek-quota"
+cp deepseek-quota-1.0/plugin.js "$HERMES_HOME/desktop-plugins/deepseek-quota/"
+```
+
+And make sure the plugin is listed in `plugins.enabled` (the installer does this, a manual copy
+does not):
 
 ```bash
 hermes config get plugins.enabled
-hermes config set plugins.enabled '["advanced-delegation","costory","deepseek-quota"]'
+hermes config set plugins.enabled '[...existing...,"deepseek-quota"]'
 ```
 
-If the list was empty, `'["deepseek-quota"]'` is enough.
+On Windows the copies can be made with `install.ps1` from the unpacked folder, on macOS/Linux with
+`install.sh`. Both scripts only copy files and print the remaining step — they never touch config.
 
-## 3. Make sure the key is there
+## Make sure the key is there
 
-`DEEPSEEK_API_KEY` must be readable by Hermes — normally in `<HERMES_HOME>/.env`, the same key
-the app itself uses. No extra configuration beyond that: the backend picks the key up on the
-next balance refresh.
-
-## 4. Restart Hermes
-
-The Python backend is mounted at startup, so a restart is required the first time. The chip is
-hot from then on: editing `plugin.js` reloads it, no restart.
-
-The chip shows up in the status bar. If it does not, right-click the status bar and tick
-**DeepSeek spend** (in Russian: **Расход DeepSeek**) — that entry is also how you hide it again.
+`DEEPSEEK_API_KEY` must be readable by Hermes — normally in `<HERMES_HOME>/.env`, the same key the
+app itself uses. Nothing else is needed: the backend picks the key up on the next balance refresh.
 
 ## Checking it works
 
 ```bash
-# syntax of the desktop half
-node --check desktop-plugins/deepseek-quota/plugin.js
-
-# what did the plugin log?
-grep deepseek-quota <HERMES_HOME>/logs/desktop.log
+node --check <HERMES_HOME>/plugins/deepseek-quota/plugin.js   # syntax of the desktop half
+grep deepseek-quota <HERMES_HOME>/logs/desktop.log            # what did the plugin log?
+hermes plugins list                                           # installed and enabled?
 ```
 
 Expected behaviour by situation:
@@ -69,22 +73,23 @@ Expected behaviour by situation:
 | `≈¥1,066` | everything works; the number is this session's estimated spend |
 | `≈—` with "not DeepSeek" | the session runs on another model — by design, no DeepSeek price is invented |
 | `balance —` | no key, an expired key, or DeepSeek is unreachable; the reason follows in brackets |
-| no chip at all | `plugins.enabled` is missing `deepseek-quota`, the folders landed in the wrong place, or the build predates dashboard plugins — check `logs/desktop.log` |
+| no chip at all | the plugin is not enabled, the desktop half was never published, or the build predates dashboard plugins — check `logs/desktop.log` |
+
+The chip appears in the status bar. If it does not, right-click the status bar and tick
+**DeepSeek spend** (Russian: **Расход DeepSeek**) — the same entry hides it again.
 
 ## Tuning
 
-`desktop-plugins/deepseek-quota/plugin.js`, no restart needed:
+`<HERMES_HOME>/plugins/deepseek-quota/plugin.js`, no restart needed:
 
 - `const RUB_PER_CNY = rate(\`13,3657\`)` — your roubles-per-yuan rate; comma or dot.
 - `const FLASH` / `const PRO` — prices in ¥ per 1M tokens: cache hit / cache miss / output, for
   off-peak and peak.
 - `PEAK_UTC_WINDOWS` — peak windows in minutes UTC.
 
-`plugins/deepseek-quota/dashboard/plugin_api.py`, restart needed:
+`<HERMES_HOME>/plugins/deepseek-quota/dashboard/plugin_api.py`, restart needed:
 
 - `_TTL_S = 45.0` — how long a fetched balance is cached.
 
-## Uninstalling
-
-Remove `deepseek-quota` from `plugins.enabled`, then delete the two folders. Nothing else was
-written outside them.
+Edits inside an installed package are overwritten by `hermes plugins update`; for a permanent
+change, fork the repo, edit your fork and install from that.

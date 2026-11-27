@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Unified package layout (`plugin.json` + `plugin.js` at the root, `dashboard/` backend), so
+  `hermes plugins install dmrn210/hermes-deepseek-quota` installs it directly.
+
 ## 1.0.0 — 2026-11-27
 
 - Status-bar chip with the estimated spend of the running session in yuan.

@@ -29,29 +29,23 @@ It does **not** talk to DeepSeek from the renderer: the API key stays inside the
 
 ## Install
 
-Two folders and one config line. Full steps, including troubleshooting, are in [INSTALL.md](INSTALL.md).
-
 ```bash
-# 1. copy the two halves into your Hermes home (~/.hermes or %LOCALAPPDATA%\hermes)
-cp -r desktop-plugins/deepseek-quota "$HERMES_HOME/desktop-plugins/"
-cp -r plugins/deepseek-quota "$HERMES_HOME/plugins/"
-
-# 2. enable the plugin, keeping whatever is already enabled
-hermes config get plugins.enabled
-hermes config set plugins.enabled '[...existing...,"deepseek-quota"]'
+hermes plugins install dmrn210/hermes-deepseek-quota
 ```
 
-Restart Hermes. The chip appears in the status bar; if it does not, right-click the status bar and tick **DeepSeek spend**.
+That is the whole thing: the repo is a Hermes unified package — `plugin.json` manifest, `plugin.js`
+desktop half, `dashboard/` balance backend — so the installer recognises it, clones it into
+`<HERMES_HOME>/plugins/deepseek-quota`, enables it and Hermes publishes the desktop half into
+`<HERMES_HOME>/desktop-plugins/deepseek-quota`. Restart Hermes once afterwards, because the Python
+backend is mounted at startup.
 
-On Windows the copy can be done with `install.ps1` from the folder you unpacked:
-
-```powershell
-powershell -ExecutionPolicy Bypass -File .\install.ps1
-```
+No plugin installer, or offline? Unpack the zip and run `install.ps1` (Windows) or `install.sh`
+(macOS/Linux) from the unpacked folder, then add `deepseek-quota` to `plugins.enabled` yourself.
+Full steps and troubleshooting: [INSTALL.md](INSTALL.md).
 
 ## Configure
 
-Everything lives in `desktop-plugins/deepseek-quota/plugin.js` and hot-reloads on save — no restart:
+Everything lives in `<HERMES_HOME>/plugins/deepseek-quota/plugin.js` and hot-reloads on save — no restart:
 
 | what | where | default |
 |---|---|---|
@@ -60,7 +54,7 @@ Everything lives in `desktop-plugins/deepseek-quota/plugin.js` and hot-reloads o
 | pro prices | `const PRO` | off-peak 0.15 / 4.4 / 13.2, peak 0.29 / 8.8 / 26.4 |
 | peak windows, minutes UTC | `PEAK_UTC_WINDOWS` | `[60, 240]`, `[360, 600]` |
 
-The balance poll interval is `_TTL_S` in `plugins/deepseek-quota/dashboard/plugin_api.py` (45 s, cached server-side); changing that file needs a restart.
+The balance poll interval is `_TTL_S` in `dashboard/plugin_api.py` inside the package (45 s, cached server-side); changing that file needs a restart.
 
 The API key is taken from `DEEPSEEK_API_KEY` in the profile's `.env`, falling back to the profile secret scope. Swap the key and the balance follows the new account on the next refresh.
 
@@ -76,10 +70,15 @@ The API key is taken from `DEEPSEEK_API_KEY` in the profile's `.env`, falling ba
 ## Layout
 
 ```
-desktop-plugins/deepseek-quota/plugin.js        the chip (no build step, plain ESM + jsx)
-plugins/deepseek-quota/dashboard/plugin_api.py  GET /balance → api.deepseek.com/user/balance
-plugins/deepseek-quota/dashboard/manifest.json  dashboard plugin manifest
+plugin.json        manifest: name, version, license, and the two Hermes surfaces
+plugin.js          the chip (no build step, plain ESM + jsx)
+dashboard/plugin_api.py    GET /balance → api.deepseek.com/user/balance
+dashboard/manifest.json    dashboard plugin manifest
+docs/statusbar.png         what the chip looks like in the status bar
 ```
+
+Hermes treats `plugin.js` at the package root as the desktop half and copies it into
+`desktop-plugins/deepseek-quota/` itself; that is why there is no separate `desktop/` folder.
 
 ## License
 
