@@ -17,9 +17,13 @@ import { jsx } from 'react/jsx-runtime'
 
 const ID = 'deepseek-quota'
 
-// Rubles per yuan. Edit the string only — a comma or a dot both parse: `13,3657` or `13.3657`.
-// (Курс: правь только число в кавычках, запятая и точка равноправны.)
+// Roubles per yuan — used when the app language is Russian. Edit the string only; a comma or a
+// dot both parse: `13,3657` or `13.3657`. (Курс: правь только число в кавычках.)
 const RUB_PER_CNY = rate(`13,3657`)
+
+// Dollars per yuan — used for every other language, where the rouble means nothing. Mid-market,
+// roughly 1/6.65: change it to whatever your own top-up channel charges.
+const USD_PER_CNY = rate(`0,1504`)
 
 /** Parse the rate from a string: comma and dot are equivalent. Junk → 0 (the ₽ estimate is dropped). */
 function rate(text) {
@@ -106,7 +110,7 @@ const MESSAGES = {
     balancePlain: 'balance —',
     balanceError: e => `balance — (${e})`,
     yuan: n => `¥${n}`,
-    rubles: n => `≈ ${n} ₽`
+    convert: n => `≈ $${n}`
   },
   ru: {
     toggle: 'Расход DeepSeek',
@@ -119,14 +123,18 @@ const MESSAGES = {
     balancePlain: 'баланс —',
     balanceError: e => `баланс — (${e})`,
     yuan: n => `¥${n}`,
-    rubles: n => `≈ ${n}₽`
+    convert: n => `≈ ${n}₽`
   }
 }
 
 function Detail({ rest }) {
   const t = usePluginI18n(ID)
   const { locale } = useI18n()
-  const sep = String(locale || '').toLowerCase().startsWith('ru') ? ',' : '.'
+  // Russian is the one language where the rouble is the natural yardstick: it gets a comma
+  // separator, whole roubles and RUB_PER_CNY; everybody else gets dollars and a dot.
+  const isRu = String(locale || '').toLowerCase().startsWith('ru')
+  const sep = isRu ? ',' : '.'
+  const localRate = isRu ? RUB_PER_CNY : USD_PER_CNY
 
   const usage = useValue(host.state.focusedUsage)
   const appModel = useValue(host.state.model)
@@ -158,7 +166,9 @@ function Detail({ rest }) {
   const chipLabel = spendText ? `≈${spendText}` : '≈—'
 
   const window = price ? t(price.peak ? 'peak' : price.weekend ? 'weekend' : 'offpeak') : ''
-  const rubles = balance != null && RUB_PER_CNY > 0 ? t('rubles', fmt(balance * RUB_PER_CNY, 0, sep)) : ''
+  const converted = balance != null && localRate > 0
+    ? t('convert', fmt(balance * localRate, isRu ? 0 : 2, sep))
+    : ''
   // «сессия ≈¥0,797 • непик • баланс ¥39,76 • ≈ 530₽» — one line, nothing else.
   const tip = [
     price ? `${t('session', chipLabel)} • ${window}` : t('notDeepSeek'),
@@ -166,7 +176,7 @@ function Detail({ rest }) {
       ? data?.error
         ? t('balanceError', data.error)
         : t('balancePlain')
-      : [t('balance', balanceText), rubles].filter(Boolean).join(' • ')
+      : [t('balance', balanceText), converted].filter(Boolean).join(' • ')
   ].join(' • ')
 
   return jsx(Tip, {

@@ -13,9 +13,12 @@ The chip itself stays tiny — one number, the estimated price of the running se
 Hover it and you get one line with everything else:
 
 ```
-сессия ≈¥1,066 • непик, полцены • баланс ¥39,14 • ≈ 523₽
-session ≈¥1.066 • off-peak, half price • balance ¥39.14 • ≈ 523 ₽
+сессия ≈¥1,066 • непик • баланс ¥39,14 • ≈ 523₽
+session ≈¥1.066 • off-peak • balance ¥39.14 • ≈ $5.89
 ```
+
+The money after the balance is a convenience: roubles in the Russian UI, dollars everywhere else.
+It is a constant you set yourself, not a live rate.
 
 ## What it does
 
@@ -49,7 +52,8 @@ Everything lives in `<HERMES_HOME>/plugins/deepseek-quota/plugin.js` and hot-rel
 
 | what | where | default |
 |---|---|---|
-| roubles per yuan | `const RUB_PER_CNY = rate(\`13,3657\`)` | 13.3657 — a comma or a dot both parse |
+| roubles per yuan (Russian UI) | `const RUB_PER_CNY = rate(\`13,3657\`)` | 13.3657 — a comma or a dot both parse |
+| dollars per yuan (other languages) | `const USD_PER_CNY = rate(\`0,1504\`)` | 0.1504, mid-market |
 | flash prices, ¥ per 1M tokens (cache / miss / output) | `const FLASH` | off-peak 0.02 / 1 / 4, peak 0.04 / 2 / 8 |
 | pro prices | `const PRO` | off-peak 0.15 / 4.4 / 13.2, peak 0.29 / 8.8 / 26.4 |
 | peak windows, minutes UTC | `PEAK_UTC_WINDOWS` | `[60, 240]`, `[360, 600]` |
@@ -63,6 +67,7 @@ The API key is taken from `DEEPSEEK_API_KEY` in the profile's `.env`, falling ba
 - This is an **estimate from token counts**, not an invoice. Cached-token accounting is reconstructed from the reported hit rate, so expect small drift against the DeepSeek console.
 - **PRC public holidays** are not modelled: on those days the vendor charges off-peak prices while the chip may still think it is peak.
 - A session that starts inside one window and runs into the next is priced entirely by the window it is in when rendered.
+- The rouble and dollar figures are a fixed rate you set, not a live quote: they answer "what did that cost me", not "what does the exchange rate say today".
 - If you keep several DeepSeek keys in a credential pool, the chip reads the one key in `.env`; it does not rotate through the pool.
 - The balance is per **account**, not per key: two machines with two keys on the same account show the same number and spend from the same wallet.
 - Built against Hermes Agent v0.23.4's plugin API. That API is young; a future release may need a fix here.
