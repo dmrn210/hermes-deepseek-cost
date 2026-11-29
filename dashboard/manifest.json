@@ -3,6 +3,6 @@
   "label": "DeepSeek quota",
   "description": "Баланс DeepSeek для чипа в статус-баре: локальный бэкенд отдаёт остаток по api.deepseek.com/user/balance, ключ не покидает процесс",
   "icon": "Wallet",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "api": "plugin_api.py"
 }
