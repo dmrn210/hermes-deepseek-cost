@@ -80,9 +80,13 @@ The chip appears in the status bar. If it does not, right-click the status bar a
 
 ## Tuning
 
-`<HERMES_HOME>/plugins/deepseek-quota/plugin.js`, no restart needed:
+**The exchange rate is a setting.** In the app: *Settings ▸ Plugins ▸ DeepSeek Quota*, fields
+`rate_rub_per_cny` and `rate_usd_per_cny`. In a terminal: `hermes plugins config deepseek-quota`.
+No restart and no file editing; the chip re-reads the rate with the next balance refresh.
 
-- `const RUB_PER_CNY = rate(\`13,3657\`)` — your roubles-per-yuan rate; comma or dot.
+Prices and the peak windows live in `<HERMES_HOME>/plugins/deepseek-quota/desktop/plugin.js` and
+hot-reload on save:
+
 - `const FLASH` / `const PRO` — prices in ¥ per 1M tokens: cache hit / cache miss / output, for
   off-peak and peak.
 - `PEAK_UTC_WINDOWS` — peak windows in minutes UTC.

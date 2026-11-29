@@ -17,12 +17,10 @@ import { jsx } from 'react/jsx-runtime'
 
 const ID = 'deepseek-quota'
 
-// Roubles per yuan — used when the app language is Russian. Edit the string only; a comma or a
-// dot both parse: `13,3657` or `13.3657`. (Курс: правь только число в кавычках.)
+// Default exchange rates. The live values come from the plugin's own settings
+// (`hermes plugins config deepseek-quota`, or Settings ▸ Plugins in the app) and arrive with the
+// balance payload; these are only what applies when the settings are empty or the backend is down.
 const RUB_PER_CNY = rate(`13,3657`)
-
-// Dollars per yuan — used for every other language, where the rouble means nothing. Mid-market,
-// roughly 1/6.65: change it to whatever your own top-up channel charges.
 const USD_PER_CNY = rate(`0,1504`)
 
 /** Parse the rate from a string: comma and dot are equivalent. Junk → 0 (the ₽ estimate is dropped). */
@@ -81,6 +79,12 @@ function fmt(value, digits, sep) {
   return Number(value).toFixed(digits).replace('.', sep)
 }
 
+/** A usable positive number from an unknown value, else null. */
+function positive(value) {
+  const number = Number(value)
+  return Number.isFinite(number) && number > 0 ? number : null
+}
+
 /**
  * Session spend in yuan. `input` counts misses only (Hermes leaves cache reads out of it),
  * so hits are reconstructed from the share: cached = input · pct / (100 − pct).
@@ -134,7 +138,9 @@ function Detail({ rest }) {
   // separator, whole roubles and RUB_PER_CNY; everybody else gets dollars and a dot.
   const isRu = String(locale || '').toLowerCase().startsWith('ru')
   const sep = isRu ? ',' : '.'
-  const localRate = isRu ? RUB_PER_CNY : USD_PER_CNY
+  // Settings win over the constants: the backend reads them and ships them with the balance.
+  const rates = data?.rates || {}
+  const localRate = positive(isRu ? rates.rub : rates.usd) ?? (isRu ? RUB_PER_CNY : USD_PER_CNY)
 
   const usage = useValue(host.state.focusedUsage)
   const appModel = useValue(host.state.model)

@@ -49,12 +49,17 @@ Full steps and troubleshooting: [INSTALL.md](INSTALL.md).
 
 ## Configure
 
-Everything lives in `<HERMES_HOME>/plugins/deepseek-quota/plugin.js` and hot-reloads on save — no restart:
+The exchange rates are **settings**, not code: open **Settings ▸ Plugins ▸ DeepSeek Quota** in the
+app (the form comes from the plugin's `config_schema`), or run `hermes plugins config
+deepseek-quota` in a terminal. Changes apply on the next balance refresh — no restart, no file
+editing. The constants in `desktop/plugin.js` are only the defaults used when no setting is set.
+
+The rest lives in `<HERMES_HOME>/plugins/deepseek-quota/desktop/plugin.js` and hot-reloads on save — no restart:
 
 | what | where | default |
 |---|---|---|
-| roubles per yuan (Russian UI) | `const RUB_PER_CNY = rate(\`13,3657\`)` | 13.3657 — a comma or a dot both parse |
-| dollars per yuan (other languages) | `const USD_PER_CNY = rate(\`0,1504\`)` | 0.1504, mid-market |
+| roubles per yuan (Russian UI) | setting `rate_rub_per_cny` | 13.3657 |
+| dollars per yuan (other languages) | setting `rate_usd_per_cny` | 0.1504, mid-market |
 | flash prices, ¥ per 1M tokens (cache / miss / output) | `const FLASH` | off-peak 0.02 / 1 / 4, peak 0.04 / 2 / 8 |
 | pro prices | `const PRO` | off-peak 0.15 / 4.4 / 13.2, peak 0.29 / 8.8 / 26.4 |
 | peak windows, minutes UTC | `PEAK_UTC_WINDOWS` | `[60, 240]`, `[360, 600]` |

@@ -11,6 +11,15 @@ description: >-
   backend from api.deepseek.com/user/balance; the key never reaches the renderer.
 tags: [deepseek, cost, balance, statusbar, desktop]
 requires_hermes: ">=0.23.4"
+config_schema:
+  rate_rub_per_cny:
+    type: number
+    default: 13.3657
+    description: "Рублей за один юань — пересчёт баланса в русском интерфейсе (Roubles per yuan for the Russian UI)."
+  rate_usd_per_cny:
+    type: number
+    default: 0.1504
+    description: "Долларов за один юань — пересчёт баланса в остальных языках (Dollars per yuan elsewhere)."
 requires_env:
   - name: DEEPSEEK_API_KEY
     description: "DeepSeek API key, used only for the balance call (api.deepseek.com/user/balance)"

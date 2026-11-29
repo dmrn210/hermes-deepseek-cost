@@ -9,6 +9,11 @@ never leaves this process — the desktop half only sees parsed numbers.
 
 The answer is cached for ``_TTL_S`` seconds: the chip polls, and the vendor
 endpoint has no reason to be hit more than once a minute.
+
+The same payload carries the exchange rates the chip converts the balance with.
+They come from the plugin's own settings (``plugins.entries.deepseek-quota.settings``,
+edited with ``hermes plugins config deepseek-quota``), so changing the rate is a
+setting, not a code edit — and the numbers stay out of the renderer's source.
 """
 
 from __future__ import annotations
@@ -54,6 +59,38 @@ def _key() -> str | None:
         return None
 
 
+#: Fallbacks when the settings are empty: a code edit is not required to change them.
+_DEFAULT_RATES = {"rub": 13.3657, "usd": 0.1504}
+
+
+def _rate(value: Any, fallback: float) -> float:
+    """A positive number from the settings, else the fallback — junk never breaks the chip."""
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        return fallback
+    return number if number > 0 else fallback
+
+
+def _rates() -> dict[str, float]:
+    """The exchange rates from ``plugins.entries.deepseek-quota.settings`` (read-only)."""
+    settings: dict[str, Any] = {}
+    try:
+        from hermes_cli.config import load_config
+
+        entries = ((load_config() or {}).get("plugins") or {}).get("entries") or {}
+        entry = entries.get("deepseek-quota") or {}
+        if isinstance(entry, dict):
+            found = entry.get("settings")
+            settings = found if isinstance(found, dict) else {}
+    except Exception:
+        settings = {}
+    return {
+        "rub": _rate(settings.get("rate_rub_per_cny"), _DEFAULT_RATES["rub"]),
+        "usd": _rate(settings.get("rate_usd_per_cny"), _DEFAULT_RATES["usd"]),
+    }
+
+
 def _parse(data: dict) -> dict:
     infos = {}
     for row in data.get("balance_infos") or []:
@@ -80,19 +117,21 @@ def balance() -> dict:
     if cached and now - float(_cache.get("at") or 0) < _TTL_S:
         return {**cached, "cached": True}
 
+    rates = _rates()
     key = _key()
     if not key:
-        return {"ok": False, "error": "DEEPSEEK_API_KEY не задан"}
+        return {"ok": False, "error": "DEEPSEEK_API_KEY не задан", "rates": rates}
 
     try:
         with httpx.Client(timeout=_TIMEOUT_S) as client:
             resp = client.get(_URL, headers={"Authorization": f"Bearer {key}"})
         if resp.status_code != 200:
-            return {"ok": False, "error": f"HTTP {resp.status_code}"}
+            return {"ok": False, "error": f"HTTP {resp.status_code}", "rates": rates}
         payload = _parse(resp.json())
     except Exception as exc:  # network, JSON, vendor shape — all one "no data" state
-        return {"ok": False, "error": type(exc).__name__}
+        return {"ok": False, "error": type(exc).__name__, "rates": rates}
 
+    payload["rates"] = rates
     payload["at"] = int(now)
     _cache.update(at=now, payload=payload)
     return payload
