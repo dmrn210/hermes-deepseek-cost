@@ -36,8 +36,9 @@ It does **not** talk to DeepSeek from the renderer: the API key stays inside the
 hermes plugins install dmrn210/hermes-deepseek-quota
 ```
 
-That is the whole thing: the repo is a Hermes unified package — `plugin.json` manifest, `plugin.js`
-desktop half, `dashboard/` balance backend — so the installer recognises it, clones it into
+That is the whole thing: the repo is a Hermes unified package — `plugin.yaml` manifest,
+`desktop/plugin.js` desktop half, `dashboard/` balance backend — so the installer recognises it,
+clones it into
 `<HERMES_HOME>/plugins/deepseek-quota`, enables it and Hermes publishes the desktop half into
 `<HERMES_HOME>/desktop-plugins/deepseek-quota`. Restart Hermes once afterwards, because the Python
 backend is mounted at startup.
@@ -78,6 +79,20 @@ So: history, aggregates and per-model breakdown → `deepseek-meter`. One number
 this session is costing *right now*, at the price actually in effect → this plugin. Two chips can
 live side by side if you want both; they read the same balance endpoint independently.
 
+## Disclosure
+
+What this plugin touches, in full:
+
+- **Network:** exactly one outbound call — `GET https://api.deepseek.com/user/balance` with the
+  bearer token. Nothing else leaves the machine, and there is no telemetry.
+- **Credentials:** the key is read through Hermes' own profile-scoped route
+  (`agent.secret_scope.get_secret("DEEPSEEK_API_KEY")`); the profile `.env` is only a fallback for
+  a host that starts without credentials in its environment. The key is never returned to the
+  renderer, never logged and never stored by the plugin.
+- **Local reads:** the session's token counts and cache-hit share, as Hermes already streams them
+  to the desktop (`host.state.focusedUsage`). No database, no message text, no file reads.
+- **Writes:** none. The plugin registers a status-bar element and keeps nothing on disk.
+
 ## Honest limits
 
 - This is an **estimate from token counts**, not an invoice. Cached-token accounting is reconstructed from the reported hit rate, so expect small drift against the DeepSeek console.
@@ -91,15 +106,16 @@ live side by side if you want both; they read the same balance endpoint independ
 ## Layout
 
 ```
-plugin.json        manifest: name, version, license, and the two Hermes surfaces
-plugin.js          the chip (no build step, plain ESM + jsx)
+plugin.yaml                agent manifest: version, license, requires_hermes, requires_env
+desktop/plugin.js          the chip (no build step, plain ESM + jsx)
 dashboard/plugin_api.py    GET /balance → api.deepseek.com/user/balance
 dashboard/manifest.json    dashboard plugin manifest
 docs/statusbar.png         what the chip looks like in the status bar
 ```
 
-Hermes treats `plugin.js` at the package root as the desktop half and copies it into
-`desktop-plugins/deepseek-quota/` itself; that is why there is no separate `desktop/` folder.
+Hermes installs the package into `<HERMES_HOME>/plugins/deepseek-quota` and copies its `desktop/`
+folder into `<HERMES_HOME>/desktop-plugins/deepseek-quota`, which is where the app loads desktop
+plugins from.
 
 ## License
 

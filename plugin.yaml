@@ -1,0 +1,21 @@
+name: deepseek-quota
+version: 1.0.0
+license: MIT
+author: Evgeny
+homepage: https://github.com/dmrn210/hermes-deepseek-quota
+description: >-
+  Status-bar chip for Hermes Desktop with the running session's DeepSeek spend,
+  the active tariff window (peak / off-peak / weekend) and the account balance.
+  Prices the session from its token counts and the official DeepSeek rate, so the
+  estimate halves off-peak like the real bill does. Balance is fetched by a local
+  backend from api.deepseek.com/user/balance; the key never reaches the renderer.
+tags: [deepseek, cost, balance, statusbar, desktop]
+requires_hermes: ">=0.23.4"
+requires_env:
+  - name: DEEPSEEK_API_KEY
+    description: "DeepSeek API key, used only for the balance call (api.deepseek.com/user/balance)"
+    url: "https://platform.deepseek.com/api_keys"
+    secret: true
+provides_tools: []
+provides_hooks: []
+provides_middleware: []

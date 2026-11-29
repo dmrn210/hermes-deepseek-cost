@@ -32,24 +32,24 @@ _cache: dict[str, Any] = {"at": 0.0, "payload": None}
 def _key() -> str | None:
     """The DeepSeek key of the active profile, or None when it is not configured.
 
-    Order matters: the profile ``.env`` file first (its reader is memoised on the
-    file's exact bytes, so a key swapped in the file is seen on the next refresh
-    without restarting the gateway), then the profile secret scope — the door that
-    also covers credentials injected by the OS/systemd with no ``.env`` on disk.
-    Neither path ever hands the key to the renderer.
+    The secret scope comes first: that is Hermes' own route, it honours the active profile and
+    keeps the key out of any file the plugin would have to parse. The profile ``.env`` is read only
+    as a fallback, for a host started without exporting credentials into the process env.
+
+    Neither path hands the key to the renderer.
     """
     try:
-        from hermes_cli.config import load_env
+        from agent.secret_scope import get_secret
 
-        value = (load_env() or {}).get("DEEPSEEK_API_KEY") or None
+        value = get_secret("DEEPSEEK_API_KEY") or None
         if value:
             return value
     except Exception:
         pass
     try:
-        from agent.secret_scope import get_secret
+        from hermes_cli.config import load_env
 
-        return get_secret("DEEPSEEK_API_KEY") or None
+        return (load_env() or {}).get("DEEPSEEK_API_KEY") or None
     except Exception:
         return None
 
