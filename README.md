@@ -13,8 +13,8 @@ The chip itself stays tiny — one number, the estimated price of the running se
 Hover it and you get one line with everything else:
 
 ```
-сессия ≈¥1,066 • непик • баланс ¥39,14 • ≈ 523₽
-session ≈¥1.066 • off-peak • balance ¥39.14 • ≈ $5.89
+сессия ≈¥1,066 • непик • баланс ¥39,14 ≈ 523₽
+session ≈¥1.066 • off-peak • balance ¥39.14 ≈ $5.89
 ```
 
 The money after the balance is a convenience: roubles in the Russian UI, dollars everywhere else.

@@ -169,14 +169,14 @@ function Detail({ rest }) {
   const converted = balance != null && localRate > 0
     ? t('convert', fmt(balance * localRate, isRu ? 0 : 2, sep))
     : ''
-  // «сессия ≈¥0,797 • непик • баланс ¥39,76 • ≈ 530₽» — one line, nothing else.
+  // «сессия ≈¥0,797 • непик • баланс ¥39,76 ≈ 530₽» — one line, nothing else.
   const tip = [
     price ? `${t('session', chipLabel)} • ${window}` : t('notDeepSeek'),
     balance == null
       ? data?.error
         ? t('balanceError', data.error)
         : t('balancePlain')
-      : [t('balance', balanceText), converted].filter(Boolean).join(' • ')
+      : [t('balance', balanceText), converted].filter(Boolean).join(' ')
   ].join(' • ')
 
   return jsx(Tip, {
