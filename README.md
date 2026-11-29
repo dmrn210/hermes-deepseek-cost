@@ -62,6 +62,22 @@ The balance poll interval is `_TTL_S` in `dashboard/plugin_api.py` inside the pa
 
 The API key is taken from `DEEPSEEK_API_KEY` in the profile's `.env`, falling back to the profile secret scope. Swap the key and the balance follows the new account on the next refresh.
 
+## How it compares
+
+If you want history rather than a live price, there is a fuller neighbour:
+[`deepseek-meter`](https://github.com/samieshmil-blip/hermes-deepseek-meter) (MIT, in the Hermes
+plugin catalog). It shows the balance, the context-window load and token/cost totals for today,
+the last 7 days and all time, split per model, with a click-through panel and eight languages.
+
+This plugin deliberately stays smaller, and differs in one substantive way: **it prices the
+session itself**, from the token counts and the official DeepSeek rate, and it knows the peak /
+off-peak window — the same tokens cost twice as much at peak. `deepseek-meter` reports the cost
+Hermes estimates in USD, which is a flat rate and does not change with the time of day.
+
+So: history, aggregates and per-model breakdown → `deepseek-meter`. One number that tells you what
+this session is costing *right now*, at the price actually in effect → this plugin. Two chips can
+live side by side if you want both; they read the same balance endpoint independently.
+
 ## Honest limits
 
 - This is an **estimate from token counts**, not an invoice. Cached-token accounting is reconstructed from the reported hit rate, so expect small drift against the DeepSeek console.
