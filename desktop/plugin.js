@@ -138,9 +138,6 @@ function Detail({ rest }) {
   // separator, whole roubles and RUB_PER_CNY; everybody else gets dollars and a dot.
   const isRu = String(locale || '').toLowerCase().startsWith('ru')
   const sep = isRu ? ',' : '.'
-  // Settings win over the constants: the backend reads them and ships them with the balance.
-  const rates = data?.rates || {}
-  const localRate = positive(isRu ? rates.rub : rates.usd) ?? (isRu ? RUB_PER_CNY : USD_PER_CNY)
 
   const usage = useValue(host.state.focusedUsage)
   const appModel = useValue(host.state.model)
@@ -165,6 +162,9 @@ function Detail({ rest }) {
   })
 
   const balance = data?.ok && data.cny != null ? Number(data.cny) : null
+  // Settings win over the constants: the backend reads them and ships them with the balance.
+  const rates = data?.rates || {}
+  const localRate = positive(isRu ? rates.rub : rates.usd) ?? (isRu ? RUB_PER_CNY : USD_PER_CNY)
   // Spend keeps three decimals (it really moves by the thousandth); the balance keeps the two
   // the vendor itself reports — a third one would always be a zero.
   const spendText = price ? t('yuan', fmt(spend.cny, 3, sep)) : null
