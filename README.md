@@ -1,4 +1,8 @@
-# Hermes DeepSeek Quota
+# Hermes DeepSeek Cost
+
+> Renamed from `deepseek-quota` in 1.2.0: the chip shows spend and balance, not a quota. GitHub redirects
+> the old URL, but the plugin **id** changed — reinstall once (`hermes plugins uninstall deepseek-quota`,
+> then the install command below).
 
 A status-bar chip for [Hermes Agent](https://hermes-agent.nousresearch.com/docs) Desktop that shows what the current session is costing you on DeepSeek, which tariff window is active, and how much is left on the account.
 
@@ -19,7 +23,7 @@ session ≈¥1.066 • off-peak • balance ¥39.14 ≈ $5.89
 
 The money after the balance is a convenience: roubles in the Russian UI, dollars everywhere else.
 Both rates are plugin settings — change them in **Settings ▸ Plugins ▸ DeepSeek Quota** or with
-`hermes plugins config deepseek-quota`; nothing in the code needs touching, and no restart.
+`hermes plugins config deepseek-cost`; nothing in the code needs touching, and no restart.
 
 ## What it does
 
@@ -34,28 +38,28 @@ It does **not** talk to DeepSeek from the renderer: the API key stays inside the
 ## Install
 
 ```bash
-hermes plugins install dmrn210/hermes-deepseek-quota
+hermes plugins install dmrn210/hermes-deepseek-cost
 ```
 
 That is the whole thing: the repo is a Hermes unified package — `plugin.yaml` manifest,
 `desktop/plugin.js` desktop half, `dashboard/` balance backend — so the installer recognises it,
 clones it into
-`<HERMES_HOME>/plugins/deepseek-quota`, enables it and Hermes publishes the desktop half into
-`<HERMES_HOME>/desktop-plugins/deepseek-quota`. Restart Hermes once afterwards, because the Python
+`<HERMES_HOME>/plugins/deepseek-cost`, enables it and Hermes publishes the desktop half into
+`<HERMES_HOME>/desktop-plugins/deepseek-cost`. Restart Hermes once afterwards, because the Python
 backend is mounted at startup.
 
 No plugin installer, or offline? Unpack the zip and run `install.ps1` (Windows) or `install.sh`
-(macOS/Linux) from the unpacked folder, then add `deepseek-quota` to `plugins.enabled` yourself.
+(macOS/Linux) from the unpacked folder, then add `deepseek-cost` to `plugins.enabled` yourself.
 Full steps and troubleshooting: [INSTALL.md](INSTALL.md).
 
 ## Configure
 
 The exchange rates are **settings**, not code: open **Settings ▸ Plugins ▸ DeepSeek Quota** in the
 app (the form comes from the plugin's `config_schema`), or run `hermes plugins config
-deepseek-quota` in a terminal. Changes apply on the next balance refresh — no restart, no file
+deepseek-cost` in a terminal. Changes apply on the next balance refresh — no restart, no file
 editing. The constants in `desktop/plugin.js` are only the defaults used when no setting is set.
 
-The rest lives in `<HERMES_HOME>/plugins/deepseek-quota/desktop/plugin.js` and hot-reloads on save — no restart:
+The rest lives in `<HERMES_HOME>/plugins/deepseek-cost/desktop/plugin.js` and hot-reloads on save — no restart:
 
 | what | where | default |
 |---|---|---|
@@ -119,8 +123,8 @@ dashboard/manifest.json    dashboard plugin manifest
 docs/statusbar.png         what the chip looks like in the status bar
 ```
 
-Hermes installs the package into `<HERMES_HOME>/plugins/deepseek-quota` and copies its `desktop/`
-folder into `<HERMES_HOME>/desktop-plugins/deepseek-quota`, which is where the app loads desktop
+Hermes installs the package into `<HERMES_HOME>/plugins/deepseek-cost` and copies its `desktop/`
+folder into `<HERMES_HOME>/desktop-plugins/deepseek-cost`, which is where the app loads desktop
 plugins from.
 
 ## License

@@ -1,11 +1,11 @@
 /**
- * deepseek-quota — a status-bar chip with the current session's DeepSeek spend and the account balance.
+ * deepseek-cost — a status-bar chip with the current session's DeepSeek spend and the account balance.
  *
  * Sits next to the built-in "Cache hit rate" chip. The spend is derived on the client from
  * UsageStats (input / output / cache_hit_pct) with the official DeepSeek price list in yuan —
  * and only while the session actually runs on DeepSeek: on any other model (anyModel, MiMo,
  * Haiku, …) the price is hidden and only the balance stays.
- * The balance comes from a small Python backend (plugins/deepseek-quota/dashboard) that calls
+ * The balance comes from a small Python backend (plugins/deepseek-cost/dashboard) that calls
  * api.deepseek.com/user/balance, so the API key never reaches the renderer.
  *
  * Strings follow the app language (Settings → Language): English and Russian bundles below.
@@ -15,10 +15,10 @@
 import { cn, host, Tip, useI18n, usePluginI18n, useQuery, useValue } from '@hermes/plugin-sdk'
 import { jsx } from 'react/jsx-runtime'
 
-const ID = 'deepseek-quota'
+const ID = 'deepseek-cost'
 
 // Default exchange rates. The live values come from the plugin's own settings
-// (`hermes plugins config deepseek-quota`, or Settings ▸ Plugins in the app) and arrive with the
+// (`hermes plugins config deepseek-cost`, or Settings ▸ Plugins in the app) and arrive with the
 // balance payload; these are only what applies when the settings are empty or the backend is down.
 const RUB_PER_CNY = rate(`13,3657`)
 const USD_PER_CNY = rate(`0,1504`)
@@ -200,7 +200,7 @@ function Detail({ rest }) {
 
 export default {
   id: ID,
-  name: 'DeepSeek quota',
+  name: 'DeepSeek cost',
   register(ctx) {
     ctx.i18n.register(MESSAGES)
 

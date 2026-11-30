@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.2.0 — 2026-11-30
+
+- Renamed `deepseek-quota` → `deepseek-cost`: the chip reports spend and balance, not a quota. The plugin
+  id changed, so an existing install must be removed and installed again once; GitHub redirects the old URL.
+  Settings keep their keys (`rate_rub_per_cny`, `rate_usd_per_cny`) but now live under
+  `plugins.entries.deepseek-cost`.
+
 ## 1.1.0 — 2026-11-30
 
 - Catalog-ready layout: `plugin.yaml` manifest, `desktop/plugin.js`, `dashboard/` backend — the

@@ -1,6 +1,6 @@
 """DeepSeek quota — backend for the desktop status-bar chip.
 
-Mounted at ``/api/plugins/deepseek-quota/`` by the dashboard plugin system.
+Mounted at ``/api/plugins/deepseek-cost/`` by the dashboard plugin system.
 
 One read-only endpoint: ``GET /balance`` returns the account's remaining balance
 from ``https://api.deepseek.com/user/balance`` (the same call the DeepSeek
@@ -11,8 +11,8 @@ The answer is cached for ``_TTL_S`` seconds: the chip polls, and the vendor
 endpoint has no reason to be hit more than once a minute.
 
 The same payload carries the exchange rates the chip converts the balance with.
-They come from the plugin's own settings (``plugins.entries.deepseek-quota.settings``,
-edited with ``hermes plugins config deepseek-quota``), so changing the rate is a
+They come from the plugin's own settings (``plugins.entries.deepseek-cost.settings``,
+edited with ``hermes plugins config deepseek-cost``), so changing the rate is a
 setting, not a code edit — and the numbers stay out of the renderer's source.
 """
 
@@ -73,13 +73,13 @@ def _rate(value: Any, fallback: float) -> float:
 
 
 def _rates() -> dict[str, float]:
-    """The exchange rates from ``plugins.entries.deepseek-quota.settings`` (read-only)."""
+    """The exchange rates from ``plugins.entries.deepseek-cost.settings`` (read-only)."""
     settings: dict[str, Any] = {}
     try:
         from hermes_cli.config import load_config
 
         entries = ((load_config() or {}).get("plugins") or {}).get("entries") or {}
-        entry = entries.get("deepseek-quota") or {}
+        entry = entries.get("deepseek-cost") or {}
         if isinstance(entry, dict):
             found = entry.get("settings")
             settings = found if isinstance(found, dict) else {}

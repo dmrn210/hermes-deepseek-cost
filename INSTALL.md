@@ -1,4 +1,4 @@
-# Installing deepseek-quota
+# Installing deepseek-cost
 
 The repository is one Hermes **unified package**: `plugin.json` (the manifest), `plugin.js` (the
 desktop status-bar half) and `dashboard/plugin_api.py` (the balance backend). Hermes can install
@@ -9,37 +9,37 @@ it straight from GitHub.
 ## The short way
 
 ```bash
-hermes plugins install dmrn210/hermes-deepseek-quota
+hermes plugins install dmrn210/hermes-deepseek-cost
 ```
 
-The installer clones the repo into `<HERMES_HOME>/plugins/deepseek-quota`, enables the plugin, and
-Hermes publishes the desktop half into `<HERMES_HOME>/desktop-plugins/deepseek-quota` on the next
+The installer clones the repo into `<HERMES_HOME>/plugins/deepseek-cost`, enables the plugin, and
+Hermes publishes the desktop half into `<HERMES_HOME>/desktop-plugins/deepseek-cost` on the next
 start. Restart Hermes afterwards — the Python backend is mounted at startup.
 
 If you would rather review before enabling:
 
 ```bash
-hermes plugins install dmrn210/hermes-deepseek-quota --no-enable   # install disabled
-hermes plugins enable deepseek-quota                               # turn it on later
+hermes plugins install dmrn210/hermes-deepseek-cost --no-enable   # install disabled
+hermes plugins enable deepseek-cost                               # turn it on later
 ```
 
-Updates and removal use the same door: `hermes plugins update deepseek-quota`,
-`hermes plugins remove deepseek-quota`.
+Updates and removal use the same door: `hermes plugins update deepseek-cost`,
+`hermes plugins remove deepseek-cost`.
 
 ## The manual way (offline, or no plugin installer)
 
-Unpack `deepseek-quota-1.0.zip` as the package folder:
+Unpack `deepseek-cost-1.0.zip` as the package folder:
 
 ```bash
-cp -r deepseek-quota-1.0 "$HERMES_HOME/plugins/deepseek-quota"
+cp -r deepseek-cost-1.0 "$HERMES_HOME/plugins/deepseek-cost"
 ```
 
 Then either restart Hermes twice — the desktop half is published on the first start — or copy it
 yourself right away:
 
 ```bash
-mkdir -p "$HERMES_HOME/desktop-plugins/deepseek-quota"
-cp deepseek-quota-1.0/plugin.js "$HERMES_HOME/desktop-plugins/deepseek-quota/"
+mkdir -p "$HERMES_HOME/desktop-plugins/deepseek-cost"
+cp deepseek-cost-1.0/plugin.js "$HERMES_HOME/desktop-plugins/deepseek-cost/"
 ```
 
 And make sure the plugin is listed in `plugins.enabled` (the installer does this, a manual copy
@@ -47,7 +47,7 @@ does not):
 
 ```bash
 hermes config get plugins.enabled
-hermes config set plugins.enabled '[...existing...,"deepseek-quota"]'
+hermes config set plugins.enabled '[...existing...,"deepseek-cost"]'
 ```
 
 On Windows the copies can be made with `install.ps1` from the unpacked folder, on macOS/Linux with
@@ -61,8 +61,8 @@ app itself uses. Nothing else is needed: the backend picks the key up on the nex
 ## Checking it works
 
 ```bash
-node --check <HERMES_HOME>/plugins/deepseek-quota/plugin.js   # syntax of the desktop half
-grep deepseek-quota <HERMES_HOME>/logs/desktop.log            # what did the plugin log?
+node --check <HERMES_HOME>/plugins/deepseek-cost/plugin.js   # syntax of the desktop half
+grep deepseek-cost <HERMES_HOME>/logs/desktop.log            # what did the plugin log?
 hermes plugins list                                           # installed and enabled?
 ```
 
@@ -81,17 +81,17 @@ The chip appears in the status bar. If it does not, right-click the status bar a
 ## Tuning
 
 **The exchange rate is a setting.** In the app: *Settings ▸ Plugins ▸ DeepSeek Quota*, fields
-`rate_rub_per_cny` and `rate_usd_per_cny`. In a terminal: `hermes plugins config deepseek-quota`.
+`rate_rub_per_cny` and `rate_usd_per_cny`. In a terminal: `hermes plugins config deepseek-cost`.
 No restart and no file editing; the chip re-reads the rate with the next balance refresh.
 
-Prices and the peak windows live in `<HERMES_HOME>/plugins/deepseek-quota/desktop/plugin.js` and
+Prices and the peak windows live in `<HERMES_HOME>/plugins/deepseek-cost/desktop/plugin.js` and
 hot-reload on save:
 
 - `const FLASH` / `const PRO` — prices in ¥ per 1M tokens: cache hit / cache miss / output, for
   off-peak and peak.
 - `PEAK_UTC_WINDOWS` — peak windows in minutes UTC.
 
-`<HERMES_HOME>/plugins/deepseek-quota/dashboard/plugin_api.py`, restart needed:
+`<HERMES_HOME>/plugins/deepseek-cost/dashboard/plugin_api.py`, restart needed:
 
 - `_TTL_S = 45.0` — how long a fetched balance is cached.
 

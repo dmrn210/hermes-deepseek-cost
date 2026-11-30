@@ -1,8 +1,8 @@
-name: deepseek-quota
-version: 1.1.0
+name: deepseek-cost
+version: 1.2.0
 license: MIT
 author: Evgeny
-homepage: https://github.com/dmrn210/hermes-deepseek-quota
+homepage: https://github.com/dmrn210/hermes-deepseek-cost
 description: >-
   Status-bar chip for Hermes Desktop with the running session's DeepSeek spend,
   the active tariff window (peak / off-peak / weekend) and the account balance.
