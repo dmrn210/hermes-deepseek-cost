@@ -18,7 +18,8 @@ session ≈¥1.066 • off-peak • balance ¥39.14 ≈ $5.89
 ```
 
 The money after the balance is a convenience: roubles in the Russian UI, dollars everywhere else.
-It is a constant you set yourself, not a live rate.
+Both rates are plugin settings — change them in **Settings ▸ Plugins ▸ DeepSeek Quota** or with
+`hermes plugins config deepseek-quota`; nothing in the code needs touching, and no restart.
 
 ## What it does
 
