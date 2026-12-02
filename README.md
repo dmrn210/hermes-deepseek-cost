@@ -1,29 +1,29 @@
 # Hermes DeepSeek Cost
 
-> Renamed from `deepseek-quota` in 1.2.0: the chip shows spend and balance, not a quota. GitHub redirects
-> the old URL, but the plugin **id** changed — reinstall once (`hermes plugins uninstall deepseek-quota`,
-> then the install command below).
+A status-bar chip for [Hermes Agent](https://hermes-agent.nousresearch.com/docs) Desktop: what the running
+session is costing you on DeepSeek, which tariff window is active, and how much is left on the account.
 
-A status-bar chip for [Hermes Agent](https://hermes-agent.nousresearch.com/docs) Desktop that shows what the current session is costing you on DeepSeek, which tariff window is active, and how much is left on the account.
+![The chip in the status bar — a real screenshot, not a mock-up](docs/statusbar.png)
 
-![The chip in the status bar](docs/statusbar.png)
-
-The chip itself stays tiny — one number, the estimated price of the running session:
-
-```
-≈¥1,066
+```bash
+hermes plugins install dmrn210/hermes-deepseek-cost
 ```
 
-Hover it and you get one line with everything else:
+The chip itself stays tiny — one number, the estimated price of the running session. Hover it and you get one
+line with everything else, in the app's language:
 
 ```
-сессия ≈¥1,066 • непик • баланс ¥39,14 ≈ 523₽
-session ≈¥1.066 • off-peak • balance ¥39.14 ≈ $5.89
+сессия ≈¥0,571 • непик • баланс ¥39,14 ≈ 523₽
+session ≈¥0.571 • off-peak • balance ¥39.14 ≈ $5.89
 ```
 
 The money after the balance is a convenience: roubles in the Russian UI, dollars everywhere else.
-Both rates are plugin settings — change them in **Settings ▸ Plugins ▸ DeepSeek Quota** or with
+Both rates are plugin settings — change them in **Settings ▸ Plugins ▸ DeepSeek Cost** or with
 `hermes plugins config deepseek-cost`; nothing in the code needs touching, and no restart.
+
+> Renamed from `deepseek-quota` in 1.2.0: the chip shows spend and balance, not a quota. GitHub redirects
+> the old URL, but the plugin **id** changed — reinstall once (`hermes plugins uninstall deepseek-quota`,
+> then the install command above).
 
 ## What it does
 
