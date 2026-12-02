@@ -3,7 +3,7 @@
 A status-bar chip for [Hermes Agent](https://hermes-agent.nousresearch.com/docs) Desktop: what the running
 session is costing you on DeepSeek, which tariff window is active, and how much is left on the account.
 
-![The chip in the status bar — a real screenshot, not a mock-up](docs/statusbar.png)
+![The chip in the status bar — a real screenshot, not a mock-up](docs/chip.png)
 
 ```bash
 hermes plugins install dmrn210/hermes-deepseek-cost
