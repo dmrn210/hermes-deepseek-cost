@@ -120,7 +120,7 @@ plugin.yaml                agent manifest: version, license, requires_hermes, re
 desktop/plugin.js          the chip (no build step, plain ESM + jsx)
 dashboard/plugin_api.py    GET /balance → api.deepseek.com/user/balance
 dashboard/manifest.json    dashboard plugin manifest
-docs/statusbar.png         what the chip looks like in the status bar
+docs/chip.png         what the chip looks like in the status bar
 ```
 
 Hermes installs the package into `<HERMES_HOME>/plugins/deepseek-cost` and copies its `desktop/`
