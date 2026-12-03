@@ -71,7 +71,7 @@ The rest lives in `<HERMES_HOME>/plugins/deepseek-cost/desktop/plugin.js` and ho
 
 The balance poll interval is `_TTL_S` in `dashboard/plugin_api.py` inside the package (45 s, cached server-side); changing that file needs a restart.
 
-The API key is taken from `DEEPSEEK_API_KEY` in the profile's `.env`, falling back to the profile secret scope. Swap the key and the balance follows the new account on the next refresh.
+The API key is read only through Hermes' own profile secret scope (`agent.secret_scope.get_secret`), so a running gateway never shows one profile's balance with another profile's key. Swap the key and the balance follows the new account on the next refresh; with no key the chip says `balance — (key not set)`.
 
 ## How it compares
 
@@ -96,9 +96,10 @@ What this plugin touches, in full:
 - **Network:** exactly one outbound call — `GET https://api.deepseek.com/user/balance` with the
   bearer token. Nothing else leaves the machine, and there is no telemetry.
 - **Credentials:** the key is read through Hermes' own profile-scoped route
-  (`agent.secret_scope.get_secret("DEEPSEEK_API_KEY")`); the profile `.env` is only a fallback for
-  a host that starts without credentials in its environment. The key is never returned to the
-  renderer, never logged and never stored by the plugin.
+  (`agent.secret_scope.get_secret("DEEPSEEK_API_KEY")`) and nowhere else — no `.env` parsing, no
+  other file lookup. If the request has no profile scope bound, or the key is absent, the chip
+  reports `key not set` instead of guessing. The key is never returned to the renderer, never
+  logged and never stored by the plugin.
 - **Local reads:** the session's token counts and cache-hit share, as Hermes already streams them
   to the desktop (`host.state.focusedUsage`). No database, no message text, no file reads.
 - **Writes:** none. The plugin registers a status-bar element and keeps nothing on disk.
@@ -109,7 +110,7 @@ What this plugin touches, in full:
 - **PRC public holidays** are not modelled: on those days the vendor charges off-peak prices while the chip may still think it is peak.
 - A session that starts inside one window and runs into the next is priced entirely by the window it is in when rendered.
 - The rouble and dollar figures are a fixed rate you set, not a live quote: they answer "what did that cost me", not "what does the exchange rate say today".
-- If you keep several DeepSeek keys in a credential pool, the chip reads the one key in `.env`; it does not rotate through the pool.
+- If you keep several DeepSeek keys in a credential pool, the chip reads the one key the secret scope resolves for the active profile; it does not rotate through the pool. The balance cache is per account, so switching profile or key shows the new account immediately.
 - The balance is per **account**, not per key: two machines with two keys on the same account show the same number and spend from the same wallet.
 - Built against Hermes Agent v0.23.4's plugin API. That API is young; a future release may need a fix here.
 

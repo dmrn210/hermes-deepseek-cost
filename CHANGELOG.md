@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.2.1 — 2026-12-02
+
+Catalog review fixes.
+
+- The key is read **only** through `agent.secret_scope.get_secret`. The `.env` fallback is gone: it could
+  pick up another profile's key when the request carried no profile scope, and show one profile's balance
+  for another. A missing key, or an unbound scope, is now the chip's existing `balance — (key not set)` state.
+- The balance cache is keyed by the resolved key (a SHA-256 prefix), so switching profile or key never
+  serves the previous account's numbers. At most four accounts are kept.
+- `install.sh` / `install.ps1` copy the current layout (`plugin.yaml`, `desktop/`, `dashboard/`) and write the
+  desktop-half marker — they no longer reference the removed root `plugin.json` / `plugin.js`.
+- The key-not-set error string is English, the chip localises the frame around it.
+
 ## 1.2.0 — 2026-11-30
 
 - Renamed `deepseek-quota` → `deepseek-cost`: the chip reports spend and balance, not a quota. The plugin

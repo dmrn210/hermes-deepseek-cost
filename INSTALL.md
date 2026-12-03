@@ -1,6 +1,6 @@
 # Installing deepseek-cost
 
-The repository is one Hermes **unified package**: `plugin.json` (the manifest), `plugin.js` (the
+The repository is one Hermes **unified package**: `plugin.yaml` (the manifest), `desktop/plugin.js` (the
 desktop status-bar half) and `dashboard/plugin_api.py` (the balance backend). Hermes can install
 it straight from GitHub.
 
@@ -55,8 +55,9 @@ On Windows the copies can be made with `install.ps1` from the unpacked folder, o
 
 ## Make sure the key is there
 
-`DEEPSEEK_API_KEY` must be readable by Hermes — normally in `<HERMES_HOME>/.env`, the same key the
-app itself uses. Nothing else is needed: the backend picks the key up on the next balance refresh.
+`DEEPSEEK_API_KEY` must be visible to Hermes through its own profile secret scope — the same key the
+app itself uses, set with `hermes setup` / `hermes auth` or exported into the gateway's environment.
+The plugin does not read `.env` itself: if the scope has no key, the chip shows `balance — (key not set)`.
 
 ## Checking it works
 

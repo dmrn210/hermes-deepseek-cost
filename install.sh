@@ -4,26 +4,32 @@ set -eu
 H="${HERMES_HOME:-$HOME/.hermes}"
 [ -d "$H" ] || { echo "Hermes home not found: $H (set HERMES_HOME)" >&2; exit 1; }
 
-# 1. the whole package: manifest + desktop half + dashboard backend
+# 1. the whole package: manifest, desktop half, dashboard backend, docs
 pkg="$H/plugins/deepseek-cost"
 mkdir -p "$pkg"
-cp -R plugin.json plugin.js README.md LICENSE dashboard docs "$pkg"/ 2>/dev/null || \
-  cp -R plugin.json plugin.js dashboard "$pkg"/
+for item in plugin.yaml desktop dashboard docs README.md INSTALL.md CHANGELOG.md LICENSE; do
+    [ -e "$item" ] && cp -R "$item" "$pkg"/
+done
 echo "package:  $(pwd) -> $pkg"
 
-# 2. the desktop half where the app loads plugins from
+# 2. the desktop half where the app loads plugins from: plugin.js + the marker that
+#    pairs this folder with the agent half (the app reads .hermes-package.json)
 desktop="$H/desktop-plugins/deepseek-cost"
 mkdir -p "$desktop"
-cp plugin.js "$desktop"/
-echo "desktop:  plugin.js -> $desktop"
+cp "$pkg/desktop/plugin.js" "$desktop/plugin.js"
+cat > "$desktop/.hermes-package.json" <<JSON
+{"package": "deepseek-cost", "source": "$pkg/desktop", "repo": "https://github.com/dmrn210/hermes-deepseek-cost.git"}
+JSON
+echo "desktop:  plugin.js + marker -> $desktop"
 
 cat <<'TXT'
 
 Next:
-  1) hermes config get plugins.enabled      (see what is already enabled)
-  2) hermes config set plugins.enabled '[... ,"deepseek-cost"]'
-  3) restart Hermes
-  4) right-click the status bar -> tick "DeepSeek spend"
+  1) hermes plugins enable deepseek-cost      (adds it to plugins.enabled)
+  2) restart Hermes
+  3) Settings > Plugins > DeepSeek Cost: set the exchange rates you want
+  4) status bar > right-click > tick "DeepSeek spend"
 
-DEEPSEEK_API_KEY must be present in $HERMES_HOME/.env
+The balance call needs DEEPSEEK_API_KEY in the Hermes profile secret scope
+(the same key `hermes` itself uses). Without it the chip shows "key not set".
 TXT
