@@ -1,8 +1,11 @@
 /**
  * deepseek-cost — a status-bar chip with the current session's DeepSeek spend and the account balance.
  *
- * Sits next to the built-in "Cache hit rate" chip. The spend is derived on the client from
- * UsageStats (input / output / cache_hit_pct) with the official DeepSeek price list in yuan —
+ * Sits next to the built-in "Cache hit rate" chip. The spend is priced from the session's own
+ * stored token totals (input misses / output / cache reads), so it covers the whole session even
+ * after Hermes rebuilds the agent runtime — and, with it, the live counters — when the prompt cache
+ * is re-warmed. The live UsageStats stay as the fallback when no stored row answers yet.
+ * The price list is the official DeepSeek one in yuan —
  * and only while the session actually runs on DeepSeek: on any other model (anyModel, MiMo,
  * Haiku, …) the price is hidden and only the balance stays.
  * The balance comes from a small Python backend (plugins/deepseek-cost/dashboard) that calls
@@ -99,6 +102,18 @@ function sessionSpend(usage, price) {
 }
 
 /**
+ * Session spend in yuan from exact token totals: `cached` is read, not reconstructed, so the older
+ * percentage route is only needed for the live-usage fallback.
+ */
+function totalsSpend(totals, price) {
+  const missed = Number(totals?.input ?? 0) || 0
+  const cached = Number(totals?.cached ?? 0) || 0
+  const out = Number(totals?.output ?? 0) || 0
+  const cny = (missed * price.hitMiss + cached * price.cache + out * price.out) / 1e6
+  return { cny, cached, missed, out }
+}
+
+/**
  * Locale bundles. `en` is the fallback, so it must cover every key the chip asks for.
  * A value may be a string or a formatter that receives the `t(key, ...args)` arguments.
  */
@@ -140,10 +155,36 @@ function Detail({ rest }) {
   const sep = isRu ? ',' : '.'
 
   const usage = useValue(host.state.focusedUsage)
+  const sessionId = useValue(host.state.focusedSessionId)
   const appModel = useValue(host.state.model)
-  const model = usage?.model || appModel || ''
+
+  // The stored row answers across runtime rebuilds; the live counters restart at zero on a cache
+  // re-warm, so they are the fallback, not the source of truth.
+  const { data: totals } = useQuery({
+    queryKey: [ID, 'spend', sessionId],
+    queryFn: async () => {
+      if (!sessionId) return null
+      try {
+        const res = await rest(`/spend?session=${encodeURIComponent(sessionId)}`)
+        return res?.ok && Number(res.input) + Number(res.output) + Number(res.cached) > 0 ? res : null
+      } catch {
+        return null
+      }
+    },
+    enabled: Boolean(sessionId),
+    refetchInterval: 20_000,
+    staleTime: 10_000,
+    retry: false,
+    refetchOnWindowFocus: false
+  })
+
+  const model = totals?.model || usage?.model || appModel || ''
   const price = tariff(model)
-  const spend = price ? sessionSpend(usage, price) : null
+  const spend = price
+    ? totals
+      ? totalsSpend(totals, price)
+      : sessionSpend(usage, price)
+    : null
 
   const { data } = useQuery({
     queryKey: [ID, 'balance'],

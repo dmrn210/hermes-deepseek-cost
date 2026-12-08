@@ -2,7 +2,7 @@
 
 Mounted at ``/api/plugins/deepseek-cost/`` by the dashboard plugin system.
 
-One read-only endpoint: ``GET /balance`` returns the account's remaining balance
+Two read-only endpoints. ``GET /balance`` returns the account's remaining balance
 from ``https://api.deepseek.com/user/balance`` (the same call the DeepSeek
 console makes). The API key is resolved through Hermes' own secret scope, so it
 never leaves this process — the desktop half only sees parsed numbers.
@@ -21,7 +21,9 @@ setting, not a code edit — and the numbers stay out of the renderer's source.
 from __future__ import annotations
 
 import hashlib
+import sqlite3
 import time
+from pathlib import Path
 from typing import Any
 
 import httpx
@@ -113,6 +115,69 @@ def _parse(data: dict) -> dict:
         "cny": infos.get("CNY"),
         "usd": infos.get("USD"),
     }
+
+
+def _session_row(sid: str) -> dict | None:
+    """Token totals of one session, straight from Hermes' own session row.
+
+    The numbers the desktop paints live (``agent.session_input_tokens`` and friends) belong to the
+    current agent runtime and start again from zero whenever Hermes builds a fresh one — which is what
+    happens when the prompt cache is rebuilt. The stored row does not: it accumulates for the life of
+    the session, so pricing it is the cost from the session's start, not from the last re-warm.
+
+    Read-only, one row, token counts only: no message text is touched.
+    """
+    sid = (sid or "").strip()
+    if not sid:
+        return None
+    try:
+        from hermes_cli.config import get_hermes_home
+
+        db = Path(get_hermes_home()) / "state.db"
+    except Exception:
+        return None
+    if not db.exists():
+        return None
+    # The desktop's runtime id and the stored row's id differ only for some surfaces (messaging,
+    # cron, tiles), so both spellings are tried before giving up.
+    candidates = [sid]
+    if sid.startswith("local-"):
+        candidates.append(sid[len("local-"):])
+    else:
+        candidates.append(f"local-{sid}")
+    try:
+        con = sqlite3.connect(f"file:{db}?mode=ro", uri=True, timeout=2.0)
+        try:
+            row = None
+            for candidate in candidates:
+                row = con.execute(
+                    "select model, input_tokens, output_tokens, cache_read_tokens from sessions where id = ? limit 1",
+                    (candidate,),
+                ).fetchone()
+                if row:
+                    break
+        finally:
+            con.close()
+    except sqlite3.Error:
+        return None
+    if not row:
+        return None
+    model, missed, out, cached = row
+    return {
+        "model": model or "",
+        "input": int(missed or 0),
+        "output": int(out or 0),
+        "cached": int(cached or 0),
+    }
+
+
+@router.get("/spend")
+def spend(session: str = "") -> dict:
+    """Session totals since the session's start, for the chip to price. Never raises."""
+    row = _session_row(session)
+    if row is None:
+        return {"ok": False, "error": "session unknown"}
+    return {"ok": True, **row}
 
 
 @router.get("/balance")

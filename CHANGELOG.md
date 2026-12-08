@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.3.0 — 2026-12-08
+
+The chip now shows the cost of the session **from its start**, not from the last runtime rebuild.
+
+- Hermes paints the live token counters of the current agent runtime (`agent.session_input_tokens`),
+  and those start again at zero every time it builds a fresh runtime — which is exactly what happens
+  when the prompt cache is re-warmed. The chip followed those numbers, so its price visibly reset.
+- It now prices the session's own stored row instead: `sessions.input_tokens` /
+  `output_tokens` / `cache_read_tokens` accumulate for the life of the session. New read-only route
+  `GET /spend?session=<id>` returns those three counts plus the model; the live counters stay as the
+  fallback while no row answers yet (a brand-new session, first turn).
+- Cache reads are now read instead of reconstructed from the hit percentage, so the arithmetic is
+  exact rather than an estimate.
+
 ## 1.2.1 — 2026-12-02
 
 Catalog review fixes.

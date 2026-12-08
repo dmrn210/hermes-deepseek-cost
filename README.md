@@ -95,6 +95,9 @@ What this plugin touches, in full:
 
 - **Network:** exactly one outbound call — `GET https://api.deepseek.com/user/balance` with the
   bearer token. Nothing else leaves the machine, and there is no telemetry.
+- **Local reads:** the spend comes from the session's own row in `state.db`
+  (`input_tokens`, `output_tokens`, `cache_read_tokens`, `model`) through a read-only SQLite handle,
+  one row per query, no message text. It is read server-side; the renderer only receives three counts.
 - **Credentials:** the key is read through Hermes' own profile-scoped route
   (`agent.secret_scope.get_secret("DEEPSEEK_API_KEY")`) and nowhere else — no `.env` parsing, no
   other file lookup. If the request has no profile scope bound, or the key is absent, the chip
