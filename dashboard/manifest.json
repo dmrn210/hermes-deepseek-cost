@@ -3,6 +3,6 @@
   "label": "DeepSeek cost",
   "description": "Баланс DeepSeek для чипа в статус-баре: локальный бэкенд отдаёт остаток по api.deepseek.com/user/balance, ключ не покидает процесс",
   "icon": "Wallet",
-  "version": "1.3.0",
+  "version": "1.3.1",
   "api": "plugin_api.py"
 }

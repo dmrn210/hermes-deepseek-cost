@@ -151,7 +151,7 @@ def _session_row(sid: str) -> dict | None:
             row = None
             for candidate in candidates:
                 row = con.execute(
-                    "select model, input_tokens, output_tokens, cache_read_tokens from sessions where id = ? limit 1",
+                    "select model, input_tokens, output_tokens, cache_read_tokens, started_at from sessions where id = ? limit 1",
                     (candidate,),
                 ).fetchone()
                 if row:
@@ -162,12 +162,14 @@ def _session_row(sid: str) -> dict | None:
         return None
     if not row:
         return None
-    model, missed, out, cached = row
+    model, missed, out, cached, started = row
     return {
         "model": model or "",
         "input": int(missed or 0),
         "output": int(out or 0),
         "cached": int(cached or 0),
+        # When the session began: the chip needs it to say whether one tariff rate is honest for it.
+        "started_at": int(started or 0),
     }
 
 

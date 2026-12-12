@@ -52,9 +52,9 @@ const PEAK_UTC_WINDOWS = [
   [6 * 60, 10 * 60]
 ]
 
-/** The tariff window right now: peak only on DeepSeek's weekdays, weekends are off-peak entirely. */
-function slot() {
-  const now = new Date()
+/** The tariff window at a given moment: peak only on DeepSeek's weekdays, weekends are off-peak. */
+function slotAt(when) {
+  const now = when
   const utcMinutes = now.getUTCHours() * 60 + now.getUTCMinutes()
   // Beijing (UTC+8) is DeepSeek's own calendar — weekdays and holidays are counted there.
   const cnDay = new Date(now.getTime() + 8 * 3600 * 1000).getUTCDay()
@@ -64,6 +64,44 @@ function slot() {
   const weekend = localDay === 0 || localDay === 6
   const peak = !cnWeekend && PEAK_UTC_WINDOWS.some(([from, to]) => utcMinutes >= from && utcMinutes < to)
   return { peak, weekend }
+}
+
+/** The tariff window right now. */
+function slot() {
+  return slotAt(new Date())
+}
+
+/**
+ * Has the session lived through a tariff change? A session priced with one rate is exact only while
+ * no boundary fell inside it, so this walks the boundaries themselves instead of comparing the two
+ * ends: peak→off-peak→peak is a real double crossing, and both ends would look identical.
+ */
+function spanning(startedAt) {
+  const started = Number(startedAt) * 1000
+  if (!Number.isFinite(started) || started <= 0) {
+    return false
+  }
+  const now = Date.now()
+  if (now - started > 20 * 3600 * 1000) {
+    return true
+  }
+  // UTC minutes that can change the window: the four peak edges and Beijing midnight (weekend).
+  const edges = [...PEAK_UTC_WINDOWS.flat(), 16 * 60]
+  const firstDay = new Date(Date.UTC(new Date(started).getUTCFullYear(), new Date(started).getUTCMonth(), new Date(started).getUTCDate()))
+  for (let day = firstDay.getTime(); day <= now; day += 86400 * 1000) {
+    for (const edge of edges) {
+      const at = day + edge * 60 * 1000
+      if (at <= started || at > now) {
+        continue
+      }
+      const before = slotAt(new Date(at - 1000))
+      const after = slotAt(new Date(at))
+      if (before.peak !== after.peak || before.weekend !== after.weekend) {
+        return true
+      }
+    }
+  }
+  return false
 }
 
 /** Price row for the session model; null — not a DeepSeek model, so no spend is reported. */
@@ -125,6 +163,7 @@ const MESSAGES = {
     peak: 'peak',
     offpeak: 'off-peak',
     weekend: 'weekend',
+    approx: 'priced at the current rate',
     balance: n => `balance ${n}`,
     balancePlain: 'balance —',
     balanceError: e => `balance — (${e})`,
@@ -138,6 +177,7 @@ const MESSAGES = {
     peak: 'пик',
     offpeak: 'непик',
     weekend: 'выходные',
+    approx: 'по текущему окну',
     balance: n => `баланс ${n}`,
     balancePlain: 'баланс —',
     balanceError: e => `баланс — (${e})`,
@@ -213,12 +253,16 @@ function Detail({ rest }) {
   const chipLabel = spendText ? `≈${spendText}` : '≈—'
 
   const window = price ? t(price.peak ? 'peak' : price.weekend ? 'weekend' : 'offpeak') : ''
+  // A session that crossed a tariff boundary is priced with one rate: say so, do not fake exactness.
+  const approximate = price && spanning(totals?.started_at)
   const converted = balance != null && localRate > 0
     ? t('convert', fmt(balance * localRate, isRu ? 0 : 2, sep))
     : ''
   // «сессия ≈¥0,797 • непик • баланс ¥39,76 ≈ 530₽» — one line, nothing else.
   const tip = [
-    price ? `${t('session', chipLabel)} • ${window}` : t('notDeepSeek'),
+    price
+      ? [t('session', chipLabel), window, approximate ? t('approx') : ''].filter(Boolean).join(' • ')
+      : t('notDeepSeek'),
     balance == null
       ? data?.error
         ? t('balanceError', data.error)

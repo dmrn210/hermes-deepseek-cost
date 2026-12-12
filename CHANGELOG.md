@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.3.1 — 2026-12-12
+
+The estimate says when it cannot be exact.
+
+- One session can span a tariff change (peak → off-peak → peak). Pricing all of its tokens at the current
+  rate is then wrong for part of the history, so the chip now reads the session's `started_at` and, when any
+  peak/weekend boundary fell inside the session, appends `priced at the current rate` / `по текущему окну` to
+  the tooltip instead of presenting one rate as exact.
+- Boundaries are walked individually, not just the two ends: a peak→off-peak→peak session looks identical at
+  both ends and still crosses two of them.
+
 ## 1.3.0 — 2026-12-08
 
 The chip now shows the cost of the session **from its start**, not from the last runtime rebuild.
