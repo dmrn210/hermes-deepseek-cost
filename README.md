@@ -27,7 +27,7 @@ Both rates are plugin settings — change them in **Settings ▸ Plugins ▸ Dee
 
 ## What it does
 
-- **Session spend, live.** Computed from the session's own token usage (`input`, `output`, `cache_hit_pct`) against the official DeepSeek price list. It recomputes on every render, so it grows while the model works.
+- **Session spend, from the session's start.** Priced from the session's own stored token row (missed input, cache reads, output) against the official DeepSeek price list — so it covers the whole session, and does not restart when Hermes rebuilds its runtime for a fresh prompt cache.
 - **The right price window.** DeepSeek halves its prices off-peak; the chip knows the rule (peak 01:00–04:00 and 06:00–10:00 UTC, Monday–Friday) and prices accordingly. Weekends are off-peak all day. The subtitle tells you which window you are in.
 - **Account balance.** A small local backend calls `GET https://api.deepseek.com/user/balance`; the chip shows the remaining yuan and a rough rouble equivalent. Below ¥5 the chip turns amber.
 - **Refuses to guess.** On any model that is not DeepSeek the price is hidden (`≈—`) — a session on another provider must not be billed at DeepSeek rates. The balance stays, because it belongs to the account, not the model.
@@ -37,11 +37,7 @@ It does **not** talk to DeepSeek from the renderer: the API key stays inside the
 
 ## Install
 
-```bash
-hermes plugins install dmrn210/hermes-deepseek-cost
-```
-
-That is the whole thing: the repo is a Hermes unified package — `plugin.yaml` manifest,
+The command at the top of this page is the whole thing: the repo is a Hermes unified package — `plugin.yaml` manifest,
 `desktop/plugin.js` desktop half, `dashboard/` balance backend — so the installer recognises it,
 clones it into
 `<HERMES_HOME>/plugins/deepseek-cost`, enables it and Hermes publishes the desktop half into
@@ -54,7 +50,7 @@ Full steps and troubleshooting: [INSTALL.md](INSTALL.md).
 
 ## Configure
 
-The exchange rates are **settings**, not code: open **Settings ▸ Plugins ▸ DeepSeek Quota** in the
+The exchange rates are **settings**, not code: open **Settings ▸ Plugins ▸ DeepSeek Cost** in the
 app (the form comes from the plugin's `config_schema`), or run `hermes plugins config
 deepseek-cost` in a terminal. Changes apply on the next balance refresh — no restart, no file
 editing. The constants in `desktop/plugin.js` are only the defaults used when no setting is set.
@@ -95,23 +91,21 @@ What this plugin touches, in full:
 
 - **Network:** exactly one outbound call — `GET https://api.deepseek.com/user/balance` with the
   bearer token. Nothing else leaves the machine, and there is no telemetry.
-- **Local reads:** the spend comes from the session's own row in `state.db`
-  (`input_tokens`, `output_tokens`, `cache_read_tokens`, `model`) through a read-only SQLite handle,
-  one row per query, no message text. It is read server-side; the renderer only receives three counts.
+- **Local reads:** the spend comes from the session's own row in `state.db` — `input_tokens`,
+  `output_tokens`, `cache_read_tokens`, `model`, `started_at` — through a read-only SQLite handle: one row
+  per query, token counts only, no message text. It is read server-side; the renderer receives numbers.
 - **Credentials:** the key is read through Hermes' own profile-scoped route
   (`agent.secret_scope.get_secret("DEEPSEEK_API_KEY")`) and nowhere else — no `.env` parsing, no
   other file lookup. If the request has no profile scope bound, or the key is absent, the chip
   reports `key not set` instead of guessing. The key is never returned to the renderer, never
   logged and never stored by the plugin.
-- **Local reads:** the session's token counts and cache-hit share, as Hermes already streams them
-  to the desktop (`host.state.focusedUsage`). No database, no message text, no file reads.
 - **Writes:** none. The plugin registers a status-bar element and keeps nothing on disk.
 
 ## Honest limits
 
-- This is an **estimate from token counts**, not an invoice. Cached-token accounting is reconstructed from the reported hit rate, so expect small drift against the DeepSeek console.
+- This is an **estimate from token counts**, not an invoice: small drift against the DeepSeek console is normal, mostly because the yuan prices here come from the public price page rather than from your bill.
 - **PRC public holidays** are not modelled: on those days the vendor charges off-peak prices while the chip may still think it is peak.
-- A session that starts inside one window and runs into the next is priced entirely by the window it is in when rendered.
+- A session that crosses a tariff boundary is priced with one rate — the current one. The chip says so in the tooltip (`priced at the current rate` / `по текущему окну`) instead of presenting the number as exact.
 - The rouble and dollar figures are a fixed rate you set, not a live quote: they answer "what did that cost me", not "what does the exchange rate say today".
 - If you keep several DeepSeek keys in a credential pool, the chip reads the one key the secret scope resolves for the active profile; it does not rotate through the pool. The balance cache is per account, so switching profile or key shows the new account immediately.
 - The balance is per **account**, not per key: two machines with two keys on the same account show the same number and spend from the same wallet.
@@ -122,7 +116,7 @@ What this plugin touches, in full:
 ```
 plugin.yaml                agent manifest: version, license, requires_hermes, requires_env
 desktop/plugin.js          the chip (no build step, plain ESM + jsx)
-dashboard/plugin_api.py    GET /balance → api.deepseek.com/user/balance
+dashboard/plugin_api.py    GET /spend (session row) · GET /balance → api.deepseek.com/user/balance
 dashboard/manifest.json    dashboard plugin manifest
 docs/chip.png         what the chip looks like in the status bar
 ```
