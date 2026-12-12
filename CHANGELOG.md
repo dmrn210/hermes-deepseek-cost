@@ -1,25 +1,17 @@
 # Changelog
 
-## 1.3.2 — 2026-12-12
-
-Reverts the tooltip marker from 1.3.1. The chip keeps one line and one number.
-
-- `priced at the current rate` / `по текущему окну` is gone, along with the boundary walk behind it and the
-  `started_at` column the route returned only for it. The tooltip is back to
-  `сессия ≈¥5,891 • выходные • баланс ¥75,56`.
-- The limitation itself has not changed and is still stated in README ▸ Honest limits: a session that runs
-  from one tariff window into the next is priced by the window it is in when rendered.
-
 ## 1.3.1 — 2026-12-12
 
-The estimate says when it cannot be exact.
+One line, one number — and the documentation stops drifting.
 
-- One session can span a tariff change (peak → off-peak → peak). Pricing all of its tokens at the current
-  rate is then wrong for part of the history, so the chip now reads the session's `started_at` and, when any
-  peak/weekend boundary fell inside the session, appends `priced at the current rate` / `по текущему окну` to
-  the tooltip instead of presenting one rate as exact.
-- Boundaries are walked individually, not just the two ends: a peak→off-peak→peak session looks identical at
-  both ends and still crosses two of them.
+- **A session that crosses a tariff window** is priced by the window it is in when rendered. That was already
+  true; it is now stated in README ▸ Honest limits instead of being appended to the tooltip. An earlier build of
+  this version carried a `priced at the current rate` marker and it was dropped: the tooltip is a single line
+  (`сессия ≈¥5,891 • выходные • баланс ¥75,56`), and a caveat that long does not belong in it.
+- README cleanup: the install command appears once (above the fold; the Install section refers to it), the two
+  contradicting `Local reads` bullets are one, the settings path says `DeepSeek Cost` again, the spend is
+  described as read from the stored session row rather than recomputed from the cache-hit percentage, and the
+  endpoints table lists both routes.
 
 ## 1.3.0 — 2026-12-08
 
