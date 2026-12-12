@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.3.2 — 2026-12-12
+
+Reverts the tooltip marker from 1.3.1. The chip keeps one line and one number.
+
+- `priced at the current rate` / `по текущему окну` is gone, along with the boundary walk behind it and the
+  `started_at` column the route returned only for it. The tooltip is back to
+  `сессия ≈¥5,891 • выходные • баланс ¥75,56`.
+- The limitation itself has not changed and is still stated in README ▸ Honest limits: a session that runs
+  from one tariff window into the next is priced by the window it is in when rendered.
+
 ## 1.3.1 — 2026-12-12
 
 The estimate says when it cannot be exact.

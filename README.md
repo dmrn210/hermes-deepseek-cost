@@ -92,7 +92,7 @@ What this plugin touches, in full:
 - **Network:** exactly one outbound call — `GET https://api.deepseek.com/user/balance` with the
   bearer token. Nothing else leaves the machine, and there is no telemetry.
 - **Local reads:** the spend comes from the session's own row in `state.db` — `input_tokens`,
-  `output_tokens`, `cache_read_tokens`, `model`, `started_at` — through a read-only SQLite handle: one row
+  `output_tokens`, `cache_read_tokens`, `model` — through a read-only SQLite handle: one row
   per query, token counts only, no message text. It is read server-side; the renderer receives numbers.
 - **Credentials:** the key is read through Hermes' own profile-scoped route
   (`agent.secret_scope.get_secret("DEEPSEEK_API_KEY")`) and nowhere else — no `.env` parsing, no
@@ -105,7 +105,7 @@ What this plugin touches, in full:
 
 - This is an **estimate from token counts**, not an invoice: small drift against the DeepSeek console is normal, mostly because the yuan prices here come from the public price page rather than from your bill.
 - **PRC public holidays** are not modelled: on those days the vendor charges off-peak prices while the chip may still think it is peak.
-- A session that crosses a tariff boundary is priced with one rate — the current one. The chip says so in the tooltip (`priced at the current rate` / `по текущему окну`) instead of presenting the number as exact.
+- A session that starts inside one window and runs into the next is priced entirely by the window it is in when rendered.
 - The rouble and dollar figures are a fixed rate you set, not a live quote: they answer "what did that cost me", not "what does the exchange rate say today".
 - If you keep several DeepSeek keys in a credential pool, the chip reads the one key the secret scope resolves for the active profile; it does not rotate through the pool. The balance cache is per account, so switching profile or key shows the new account immediately.
 - The balance is per **account**, not per key: two machines with two keys on the same account show the same number and spend from the same wallet.
