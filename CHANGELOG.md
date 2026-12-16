@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.4.0 — 2026-12-16
+
+USD-billed accounts show a balance too.
+
+- `api.deepseek.com/user/balance` answers a USD wallet with `usd` and no `cny`. The chip only
+  read `cny`, so a USD account always showed `balance —`. The balance is now normalized to yuan
+  (from `usd` ÷ the dollars-per-yuan rate) before the local-currency conversion, so both wallets
+  render in dollars (or roubles, in the Russian UI).
+- The chip itself shows the remaining balance; the session spend moves to the tooltip
+  (`session ≈$0.007 • off-peak • balance $8.24`). The amber "low balance" colour now compares
+  the balance in the displayed currency (below $5 / 5₽) instead of always in yuan.
+
 ## 1.3.1 — 2026-12-12
 
 One line, one number — and the documentation stops drifting.
