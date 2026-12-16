@@ -29,7 +29,9 @@ Both rates are plugin settings — change them in **Settings ▸ Plugins ▸ Dee
 
 - **Session spend, from the session's start.** Priced from the session's own stored token row (missed input, cache reads, output) against the official DeepSeek price list — so it covers the whole session, and does not restart when Hermes rebuilds its runtime for a fresh prompt cache.
 - **The right price window.** DeepSeek halves its prices off-peak; the chip knows the rule (peak 01:00–04:00 and 06:00–10:00 UTC, Monday–Friday) and prices accordingly. Weekends are off-peak all day. The subtitle tells you which window you are in.
-- **Account balance.** A small local backend calls `GET https://api.deepseek.com/user/balance`; the chip shows the remaining yuan and a rough rouble equivalent. Below ¥5 the chip turns amber.
+- **Account balance.** A small local backend calls `GET https://api.deepseek.com/user/balance`; the chip shows the remaining balance in the app's display currency — dollars outside the Russian UI,
+  roubles inside it. Accounts billed in yuan (`cny`) and in dollars (`usd`) both work. Below $5 / 5₽ the
+  chip turns amber.
 - **Refuses to guess.** On any model that is not DeepSeek the price is hidden (`≈—`) — a session on another provider must not be billed at DeepSeek rates. The balance stays, because it belongs to the account, not the model.
 - **Follows the app language.** English and Russian are bundled and switch with the app's own language setting.
 

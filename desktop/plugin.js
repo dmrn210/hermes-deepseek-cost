@@ -134,7 +134,8 @@ const MESSAGES = {
     balancePlain: 'balance —',
     balanceError: e => `balance — (${e})`,
     yuan: n => `¥${n}`,
-    convert: n => `≈ $${n}`
+    convert: n => `≈ $${n}`,
+    money: n => `$${n}`
   },
   ru: {
     toggle: 'Расход DeepSeek',
@@ -147,7 +148,8 @@ const MESSAGES = {
     balancePlain: 'баланс —',
     balanceError: e => `баланс — (${e})`,
     yuan: n => `¥${n}`,
-    convert: n => `≈ ${n}₽`
+    convert: n => `≈ ${n}₽`,
+    money: n => `${n}₽`
   }
 }
 
@@ -207,28 +209,34 @@ function Detail({ rest }) {
     refetchOnWindowFocus: false
   })
 
-  const balance = data?.ok && data.cny != null ? Number(data.cny) : null
   // Settings win over the constants: the backend reads them and ships them with the balance.
   const rates = data?.rates || {}
-  const localRate = positive(isRu ? rates.rub : rates.usd) ?? (isRu ? RUB_PER_CNY : USD_PER_CNY)
+  // A USD-billed account answers `usd` and no `cny`; normalize everything to yuan, then render
+  // in the local currency (dollars outside Russian, roubles inside it).
+  const usdPerCny = positive(rates.usd) ?? USD_PER_CNY
+  const balanceCny = data?.ok
+    ? data.cny != null
+      ? Number(data.cny)
+      : data.usd != null
+        ? Number(data.usd) / usdPerCny
+        : null
+    : null
+  const perCny = positive(isRu ? rates.rub : rates.usd) ?? (isRu ? RUB_PER_CNY : USD_PER_CNY)
   // Spend keeps three decimals (it really moves by the thousandth); the balance keeps the two
   // the vendor itself reports — a third one would always be a zero.
-  const spendText = price ? t('yuan', fmt(spend.cny, 3, sep)) : null
-  const balanceText = balance == null ? null : t('yuan', fmt(balance, 2, sep))
-  const chipLabel = spendText ? `≈${spendText}` : '≈—'
+  const spendText = price ? t('money', fmt(spend.cny * perCny, isRu ? 2 : 3, sep)) : null
+  const balanceText = balanceCny == null ? null : t('money', fmt(balanceCny * perCny, 2, sep))
+  // The chip shows what is left (the number one checks at a glance); the spend goes to the tip.
+  const chipLabel = balanceText ?? (spendText ? `≈${spendText}` : '≈—')
 
   const window = price ? t(price.peak ? 'peak' : price.weekend ? 'weekend' : 'offpeak') : ''
-  const converted = balance != null && localRate > 0
-    ? t('convert', fmt(balance * localRate, isRu ? 0 : 2, sep))
-    : ''
-  // «сессия ≈¥0,797 • непик • баланс ¥39,76 ≈ 530₽» — one line, nothing else.
   const tip = [
-    price ? `${t('session', chipLabel)} • ${window}` : t('notDeepSeek'),
-    balance == null
+    price ? t('session', `≈${spendText}`) : t('notDeepSeek'),
+    balanceCny == null
       ? data?.error
         ? t('balanceError', data.error)
         : t('balancePlain')
-      : [t('balance', balanceText), converted].filter(Boolean).join(' ')
+      : t('balance', balanceText)
   ].join(' • ')
 
   return jsx(Tip, {
@@ -237,7 +245,7 @@ function Detail({ rest }) {
       className: cn(
         'inline-flex h-full cursor-default items-center gap-1 px-1.5 tabular-nums text-[0.6875rem]',
         'text-(--ui-text-tertiary)',
-        balance != null && balance < 5 ? 'text-amber-600 dark:text-amber-400' : ''
+        balanceCny != null && balanceCny * perCny < 5 ? 'text-amber-600 dark:text-amber-400' : ''
       ),
       children: chipLabel
     })
