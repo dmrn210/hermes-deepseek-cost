@@ -134,6 +134,7 @@ const MESSAGES = {
     balancePlain: 'balance —',
     balanceError: e => `balance — (${e})`,
     yuan: n => `¥${n}`,
+    dollar: n => `$${n}`,
     convert: n => `≈ $${n}`
   },
   ru: {
@@ -147,6 +148,7 @@ const MESSAGES = {
     balancePlain: 'баланс —',
     balanceError: e => `баланс — (${e})`,
     yuan: n => `¥${n}`,
+    dollar: n => `$${n}`,
     convert: n => `≈ ${n}₽`
   }
 }
@@ -207,18 +209,25 @@ function Detail({ rest }) {
     refetchOnWindowFocus: false
   })
 
-  const balance = data?.ok && data.cny != null ? Number(data.cny) : null
+  // A USD-billed wallet answers `usd` and no `cny`. It is shown in dollars as it is: a dollar
+  // account is topped up in dollars, so converting it to yuan or roubles only adds rounding.
+  const cnyWallet = data?.ok && data.cny != null ? Number(data.cny) : null
+  const usdWallet = data?.ok && cnyWallet == null && data.usd != null ? Number(data.usd) : null
+  const inDollars = usdWallet != null
+  const balance = cnyWallet ?? usdWallet
   // Settings win over the constants: the backend reads them and ships them with the balance.
   const rates = data?.rates || {}
+  const usdPerCny = positive(rates.usd) ?? USD_PER_CNY
   const localRate = positive(isRu ? rates.rub : rates.usd) ?? (isRu ? RUB_PER_CNY : USD_PER_CNY)
   // Spend keeps three decimals (it really moves by the thousandth); the balance keeps the two
   // the vendor itself reports — a third one would always be a zero.
-  const spendText = price ? t('yuan', fmt(spend.cny, 3, sep)) : null
-  const balanceText = balance == null ? null : t('yuan', fmt(balance, 2, sep))
+  const spendText = price ? t(inDollars ? 'dollar' : 'yuan', fmt(spend.cny * (inDollars ? usdPerCny : 1), 3, sep)) : null
+  const balanceText = balance == null ? null : t(inDollars ? 'dollar' : 'yuan', fmt(balance, 2, sep))
   const chipLabel = spendText ? `≈${spendText}` : '≈—'
 
   const window = price ? t(price.peak ? 'peak' : price.weekend ? 'weekend' : 'offpeak') : ''
-  const converted = balance != null && localRate > 0
+  // A yuan wallet is converted for the reader; a dollar wallet is already the reader's currency.
+  const converted = !inDollars && balance != null && localRate > 0
     ? t('convert', fmt(balance * localRate, isRu ? 0 : 2, sep))
     : ''
   // «сессия ≈¥0,797 • непик • баланс ¥39,76 ≈ 530₽» — one line, nothing else.
