@@ -13,8 +13,8 @@ The chip itself stays tiny — one number, the estimated price of the running se
 line with everything else, in the app's language:
 
 ```
-сессия ≈¥0,571 • непик • баланс ¥39,14
-session ≈$0.086 • off-peak • balance $5.89
+сессия ≈¥0,571 • непик • баланс ¥39,14        ← a CNY-billed account
+session ≈$0.086 • off-peak • balance $5.89     ← a USD-billed account
 ```
 
 Everything is shown in the currency of the wallet DeepSeek reports — yuan for a CNY-billed account,
@@ -109,10 +109,10 @@ What this plugin touches, in full:
 
 ## Honest limits
 
-- This is an **estimate from token counts**, not an invoice: small drift against the DeepSeek console is normal, mostly because the yuan prices here come from the public price page rather than from your bill.
+- This is an **estimate from token counts**, not an invoice: small drift against the DeepSeek console is normal, mostly because the prices come from the public price page (yuan or dollar column, whichever your wallet is billed in) rather than from your bill.
 - **PRC public holidays** are not modelled: on those days the vendor charges off-peak prices while the chip may still think it is peak.
 - A session that starts inside one window and runs into the next is priced entirely by the window it is in when rendered.
-- The rouble and dollar figures are a fixed rate you set, not a live quote: they answer "what did that cost me", not "what does the exchange rate say today".
+- The rouble figure is a fixed rate you set, not a live quote: it answers "what did that cost me", not "what does the exchange rate say today". It is off by default.
 - If you keep several DeepSeek keys in a credential pool, the chip reads the one key the secret scope resolves for the active profile; it does not rotate through the pool. The balance cache is per account, so switching profile or key shows the new account immediately.
 - The balance is per **account**, not per key: two machines with two keys on the same account show the same number and spend from the same wallet.
 - Built against Hermes Agent v0.23.4's plugin API. That API is young; a future release may need a fix here.

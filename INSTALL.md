@@ -81,15 +81,21 @@ The chip appears in the status bar. If it does not, right-click the status bar a
 
 ## Tuning
 
-**The exchange rate is a setting.** In the app: *Settings ▸ Plugins ▸ DeepSeek Quota*, fields
-`rate_rub_per_cny` and `rate_usd_per_cny`. In a terminal: `hermes plugins config deepseek-cost`.
-No restart and no file editing; the chip re-reads the rate with the next balance refresh.
+**The rouble figure is a setting, and it is off by default.** In the app: *Settings ▸ Plugins ▸
+DeepSeek Cost* — `rate_rub_per_cny` (13.3657), `rate_rub_per_usd` (88.87) and the checkbox
+`convert_to_rub`. In a terminal: `hermes plugins config deepseek-cost`. No restart and no file
+editing; the chip re-reads the settings with the next balance refresh.
+
+Every account is priced in its own currency: a CNY-billed wallet in yuan, a USD-billed one in
+dollars, each from its column of the official price list. The rouble figure, when switched on,
+appears next to the balance only.
 
 Prices and the peak windows live in `<HERMES_HOME>/plugins/deepseek-cost/desktop/plugin.js` and
 hot-reload on save:
 
-- `const FLASH` / `const PRO` — prices in ¥ per 1M tokens: cache hit / cache miss / output, for
-  off-peak and peak.
+- `const FLASH` / `const PRO` — prices per 1M tokens (cache hit / cache miss / output) in both
+  columns: `cny` and `usd`, for off-peak and peak.
+- `AMBER_FLOOR` — the amber "low balance" floor: ¥30 / $5.
 - `PEAK_UTC_WINDOWS` — peak windows in minutes UTC.
 
 `<HERMES_HOME>/plugins/deepseek-cost/dashboard/plugin_api.py`, restart needed:
