@@ -1,17 +1,5 @@
 # Changelog
 
-## 1.4.0 — 2026-12-26
-
-A dollar-billed wallet shows its balance again.
-
-- `api.deepseek.com/user/balance` answers a USD wallet with `usd` and no `cny`; the chip read only `cny`
-  and printed `balance —` for such accounts. Reported and first fixed by Emerson Pellis (Bsector) in #1.
-- A dollar wallet is shown **in dollars, as it is**: a dollar account is topped up in dollars, so the chip
-  prices the session in dollars too (the yuan price × the dollars-per-yuan setting) and the tooltip says
-  `баланс $8,24` with no conversion. Converting USD → CNY → USD only added rounding.
-- A yuan wallet is unchanged: `¥` plus the rouble/dollar equivalent in the tooltip.
-- The amber "low balance" colour now compares 5 units of the wallet's own currency (¥5 or $5).
-
 ## 1.3.1 — 2026-12-12
 
 One line, one number — and the documentation stops drifting.
