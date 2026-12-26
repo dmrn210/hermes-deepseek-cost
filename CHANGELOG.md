@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.4.0 — 2026-12-26
+
+A dollar-billed wallet shows a balance, and every account is priced in its own currency.
+
+- `api.deepseek.com/user/balance` answers a USD wallet with `usd` and no `cny`; the chip read only
+  `cny` and printed `balance —`. Reported and first fixed by Emerson Pellis (Bsector) in dmrn210/hermes-deepseek-cost#1.
+- The wallet currency decides everything. Yuan account → yuan prices and a yuan balance; dollar
+  account → the dollar column of the official price list and a dollar balance. No conversion between
+  yuan and dollars at all: the page publishes both columns and each wallet uses its own.
+- Amber "low balance" is now ¥30 or $5 instead of ¥5.
+- Roubles are an option, not a default: a new checkbox `convert_to_rub` (off) adds `≈ 1024₽` next to
+  the balance, for either wallet. Settings are two rouble rates — `rate_rub_per_cny` and
+  `rate_rub_per_usd`; the old `rate_usd_per_cny` is folded into the latter on first run so an
+  existing install keeps its number.
+
 ## 1.3.1 — 2026-12-12
 
 One line, one number — and the documentation stops drifting.

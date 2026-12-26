@@ -20,26 +20,34 @@ import { jsx } from 'react/jsx-runtime'
 
 const ID = 'deepseek-cost'
 
-// Default exchange rates. The live values come from the plugin's own settings
-// (`hermes plugins config deepseek-cost`, or Settings ▸ Plugins in the app) and arrive with the
-// balance payload; these are only what applies when the settings are empty or the backend is down.
+// Default roubles-per-unit rates for the optional rouble figure. The live values come from the
+// plugin's own settings (`hermes plugins config deepseek-cost`, or Settings ▸ Plugins in the app)
+// and arrive with the balance payload; these apply only when a setting is empty or the backend is down.
 const RUB_PER_CNY = rate(`13,3657`)
-const USD_PER_CNY = rate(`0,1504`)
+const RUB_PER_USD = rate(`88,87`)
 
-/** Parse the rate from a string: comma and dot are equivalent. Junk → 0 (the ₽ estimate is dropped). */
+/** Parse a rate from a string: comma and dot are equivalent. Junk → 0 (the ₽ figure is dropped). */
 function rate(text) {
   const value = Number(String(text).replace(',', '.'))
   return Number.isFinite(value) && value > 0 ? value : 0
 }
 
 /**
- * Prices, ¥ per 1M tokens: cache hit / cache miss / output.
- * The official page quotes $0.006 / $0.30 / $1.20 at peak and half of that off-peak;
- * in yuan at the page's internal rate (÷6.67) that is 0.04 / 2 / 8 and 0.02 / 1 / 4.
- * v4-pro uses the same numbers times roughly 4.4.
+ * Prices per 1M tokens — cache hit / cache miss / output — in the currency the page quotes them:
+ * yuan for a CNY-billed account, dollars for a USD-billed one. Off-peak is exactly half of peak.
+ * The page prints both columns; no exchange rate is involved between them.
  */
-const FLASH = { off: { cache: 0.02, hitMiss: 1, out: 4 }, peak: { cache: 0.04, hitMiss: 2, out: 8 } }
-const PRO = { off: { cache: 0.15, hitMiss: 4.4, out: 13.2 }, peak: { cache: 0.29, hitMiss: 8.8, out: 26.4 } }
+const FLASH = {
+  cny: { off: { cache: 0.02, hitMiss: 1, out: 4 }, peak: { cache: 0.04, hitMiss: 2, out: 8 } },
+  usd: { off: { cache: 0.003, hitMiss: 0.15, out: 0.6 }, peak: { cache: 0.006, hitMiss: 0.3, out: 1.2 } }
+}
+const PRO = {
+  cny: { off: { cache: 0.15, hitMiss: 4.4, out: 13.2 }, peak: { cache: 0.29, hitMiss: 8.8, out: 26.4 } },
+  usd: { off: { cache: 0.022, hitMiss: 0.66, out: 1.98 }, peak: { cache: 0.044, hitMiss: 1.32, out: 3.96 } }
+}
+
+/** Below this, in the wallet's own currency, the chip turns amber. */
+const AMBER_FLOOR = { cny: 30, usd: 5 }
 
 /**
  * Peak hours per the official price page: 01:00–04:00 and 06:00–10:00 UTC, Monday–Friday
@@ -72,12 +80,12 @@ function slot() {
 }
 
 /** Price row for the session model; null — not a DeepSeek model, so no spend is reported. */
-function tariff(model) {
+function tariff(model, currency) {
   const slug = String(model || '').toLowerCase()
   if (!slug.includes('deepseek')) {
     return null
   }
-  const table = /pro/.test(slug) ? PRO : FLASH
+  const table = (/pro/.test(slug) ? PRO : FLASH)[currency === 'usd' ? 'usd' : 'cny']
   const { peak, weekend } = slot()
   return { ...(peak ? table.peak : table.off), peak, weekend }
 }
@@ -102,20 +110,20 @@ function sessionSpend(usage, price) {
   const missed = Number(usage?.input ?? 0) || 0
   const cached = pct > 0 ? (missed * pct) / (100 - pct) : 0
   const out = Number(usage?.output ?? 0) || 0
-  const cny = (missed * price.hitMiss + cached * price.cache + out * price.out) / 1e6
-  return { cny, cached, missed, out, pct }
+  const amount = (missed * price.hitMiss + cached * price.cache + out * price.out) / 1e6
+  return { amount, cached, missed, out, pct }
 }
 
 /**
- * Session spend in yuan from exact token totals: `cached` is read, not reconstructed, so the older
- * percentage route is only needed for the live-usage fallback.
+ * Session spend from exact token totals, in the price table's currency: `cached` is read, not
+ * reconstructed, so the older percentage route is only needed for the live-usage fallback.
  */
 function totalsSpend(totals, price) {
   const missed = Number(totals?.input ?? 0) || 0
   const cached = Number(totals?.cached ?? 0) || 0
   const out = Number(totals?.output ?? 0) || 0
-  const cny = (missed * price.hitMiss + cached * price.cache + out * price.out) / 1e6
-  return { cny, cached, missed, out }
+  const amount = (missed * price.hitMiss + cached * price.cache + out * price.out) / 1e6
+  return { amount, cached, missed, out }
 }
 
 /**
@@ -134,7 +142,8 @@ const MESSAGES = {
     balancePlain: 'balance —',
     balanceError: e => `balance — (${e})`,
     yuan: n => `¥${n}`,
-    convert: n => `≈ $${n}`
+    dollar: n => `$${n}`,
+    rub: n => `≈ ${n}₽`
   },
   ru: {
     toggle: 'Расход DeepSeek',
@@ -147,21 +156,46 @@ const MESSAGES = {
     balancePlain: 'баланс —',
     balanceError: e => `баланс — (${e})`,
     yuan: n => `¥${n}`,
-    convert: n => `≈ ${n}₽`
+    dollar: n => `$${n}`,
+    rub: n => `≈ ${n}₽`
   }
 }
 
 function Detail({ rest }) {
   const t = usePluginI18n(ID)
   const { locale } = useI18n()
-  // Russian is the one language where the rouble is the natural yardstick: it gets a comma
-  // separator, whole roubles and RUB_PER_CNY; everybody else gets dollars and a dot.
+  // Comma for the Russian interface, a dot elsewhere — the number format follows the app language.
   const isRu = String(locale || '').toLowerCase().startsWith('ru')
   const sep = isRu ? ',' : '.'
 
   const usage = useValue(host.state.focusedUsage)
   const sessionId = useValue(host.state.focusedSessionId)
   const appModel = useValue(host.state.model)
+
+  const { data } = useQuery({
+    queryKey: [ID, 'balance'],
+    queryFn: async () => {
+      try {
+        const res = await rest('/balance')
+        return res && typeof res === 'object' ? res : { ok: false, error: 'empty' }
+      } catch (err) {
+        return { ok: false, error: 'backend' }
+      }
+    },
+    refetchInterval: 60_000,
+    staleTime: 30_000,
+    retry: false,
+    refetchOnWindowFocus: false
+  })
+
+  // DeepSeek answers in the wallet's own currency: `cny`, or `usd` with no `cny`. Everything is
+  // shown in that currency — the price list has both columns, so there is no conversion between
+  // them. With no answer yet, yuan is assumed: that is the price list the chip was built on.
+  const cnyWallet = data?.ok && data.cny != null ? Number(data.cny) : null
+  const usdWallet = data?.ok && cnyWallet == null && data.usd != null ? Number(data.usd) : null
+  const wallet = usdWallet != null ? 'usd' : 'cny'
+  const money = wallet === 'usd' ? t('dollar', '') : t('yuan', '')
+  const balance = cnyWallet ?? usdWallet
 
   // The stored row answers across runtime rebuilds; the live counters restart at zero on a cache
   // re-warm, so they are the fallback, not the source of truth.
@@ -184,44 +218,29 @@ function Detail({ rest }) {
   })
 
   const model = totals?.model || usage?.model || appModel || ''
-  const price = tariff(model)
+  const price = tariff(model, wallet)
   const spend = price
     ? totals
       ? totalsSpend(totals, price)
       : sessionSpend(usage, price)
     : null
 
-  const { data } = useQuery({
-    queryKey: [ID, 'balance'],
-    queryFn: async () => {
-      try {
-        const res = await rest('/balance')
-        return res && typeof res === 'object' ? res : { ok: false, error: 'empty' }
-      } catch (err) {
-        return { ok: false, error: 'backend' }
-      }
-    },
-    refetchInterval: 60_000,
-    staleTime: 30_000,
-    retry: false,
-    refetchOnWindowFocus: false
-  })
-
-  const balance = data?.ok && data.cny != null ? Number(data.cny) : null
   // Settings win over the constants: the backend reads them and ships them with the balance.
   const rates = data?.rates || {}
-  const localRate = positive(isRu ? rates.rub : rates.usd) ?? (isRu ? RUB_PER_CNY : USD_PER_CNY)
   // Spend keeps three decimals (it really moves by the thousandth); the balance keeps the two
   // the vendor itself reports — a third one would always be a zero.
-  const spendText = price ? t('yuan', fmt(spend.cny, 3, sep)) : null
-  const balanceText = balance == null ? null : t('yuan', fmt(balance, 2, sep))
+  const spendText = price ? money + fmt(spend.amount, 3, sep) : null
+  const balanceText = balance == null ? null : money + fmt(balance, 2, sep)
   const chipLabel = spendText ? `≈${spendText}` : '≈—'
 
   const window = price ? t(price.peak ? 'peak' : price.weekend ? 'weekend' : 'offpeak') : ''
-  const converted = balance != null && localRate > 0
-    ? t('convert', fmt(balance * localRate, isRu ? 0 : 2, sep))
+  // The rouble figure is opt-in (a setting, off by default) and sits next to the balance only.
+  const rubRate = positive(wallet === 'usd' ? rates.rub_per_usd : rates.rub_per_cny)
+    ?? (wallet === 'usd' ? RUB_PER_USD : RUB_PER_CNY)
+  const converted = rates.to_rub === true && balance != null && rubRate > 0
+    ? t('rub', fmt(balance * rubRate, 0, sep))
     : ''
-  // «сессия ≈¥0,797 • непик • баланс ¥39,76 ≈ 530₽» — one line, nothing else.
+  // «сессия ≈¥0,797 • непик • баланс ¥39,76 ≈ 540₽» — one line, nothing else.
   const tip = [
     price ? `${t('session', chipLabel)} • ${window}` : t('notDeepSeek'),
     balance == null
@@ -237,7 +256,7 @@ function Detail({ rest }) {
       className: cn(
         'inline-flex h-full cursor-default items-center gap-1 px-1.5 tabular-nums text-[0.6875rem]',
         'text-(--ui-text-tertiary)',
-        balance != null && balance < 5 ? 'text-amber-600 dark:text-amber-400' : ''
+        balance != null && balance < AMBER_FLOOR[wallet] ? 'text-amber-600 dark:text-amber-400' : ''
       ),
       children: chipLabel
     })

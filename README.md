@@ -13,13 +13,17 @@ The chip itself stays tiny — one number, the estimated price of the running se
 line with everything else, in the app's language:
 
 ```
-сессия ≈¥0,571 • непик • баланс ¥39,14 ≈ 523₽
-session ≈¥0.571 • off-peak • balance ¥39.14 ≈ $5.89
+сессия ≈¥0,571 • непик • баланс ¥39,14
+session ≈$0.086 • off-peak • balance $5.89
 ```
 
-The money after the balance is a convenience: roubles in the Russian UI, dollars everywhere else.
-Both rates are plugin settings — change them in **Settings ▸ Plugins ▸ DeepSeek Cost** or with
-`hermes plugins config deepseek-cost`; nothing in the code needs touching, and no restart.
+Everything is shown in the currency of the wallet DeepSeek reports — yuan for a CNY-billed account,
+dollars for a USD-billed one — and each comes from its own column of the official price list. No
+conversion between the two.
+
+The rouble figure is opt-in: tick **show in roubles** in **Settings ▸ Plugins ▸ DeepSeek Cost** and the
+balance gains `≈ 523₽` (for either wallet) — off by default, because a yuan or dollar account does not
+need it. Rates are settings, nothing in the code needs touching, and no restart is required.
 
 > Renamed from `deepseek-quota` in 1.2.0: the chip shows spend and balance, not a quota. GitHub redirects
 > the old URL, but the plugin **id** changed — reinstall once (`hermes plugins uninstall deepseek-quota`,
@@ -29,7 +33,7 @@ Both rates are plugin settings — change them in **Settings ▸ Plugins ▸ Dee
 
 - **Session spend, from the session's start.** Priced from the session's own stored token row (missed input, cache reads, output) against the official DeepSeek price list — so it covers the whole session, and does not restart when Hermes rebuilds its runtime for a fresh prompt cache.
 - **The right price window.** DeepSeek halves its prices off-peak; the chip knows the rule (peak 01:00–04:00 and 06:00–10:00 UTC, Monday–Friday) and prices accordingly. Weekends are off-peak all day. The subtitle tells you which window you are in.
-- **Account balance.** A small local backend calls `GET https://api.deepseek.com/user/balance`; the chip shows the remaining yuan and a rough rouble equivalent. Below ¥5 the chip turns amber.
+- **Account balance.** A small local backend calls `GET https://api.deepseek.com/user/balance`; the chip shows the remaining balance in the wallet's own currency — yuan or dollars, whichever DeepSeek reports. Below ¥30 / $5 the chip turns amber. An optional rouble figure sits next to it when the setting is on.
 - **Refuses to guess.** On any model that is not DeepSeek the price is hidden (`≈—`) — a session on another provider must not be billed at DeepSeek rates. The balance stays, because it belongs to the account, not the model.
 - **Follows the app language.** English and Russian are bundled and switch with the app's own language setting.
 
@@ -59,10 +63,12 @@ The rest lives in `<HERMES_HOME>/plugins/deepseek-cost/desktop/plugin.js` and ho
 
 | what | where | default |
 |---|---|---|
-| roubles per yuan (Russian UI) | setting `rate_rub_per_cny` | 13.3657 |
-| dollars per yuan (other languages) | setting `rate_usd_per_cny` | 0.1504, mid-market |
-| flash prices, ¥ per 1M tokens (cache / miss / output) | `const FLASH` | off-peak 0.02 / 1 / 4, peak 0.04 / 2 / 8 |
-| pro prices | `const PRO` | off-peak 0.15 / 4.4 / 13.2, peak 0.29 / 8.8 / 26.4 |
+| roubles per yuan | setting `rate_rub_per_cny` | 13.3657 |
+| roubles per dollar | setting `rate_rub_per_usd` | 88.87 |
+| show the rouble figure next to the balance | setting `convert_to_rub` | off |
+| flash prices, per 1M tokens (cache / miss / output) | `const FLASH` | ¥ 0.02 / 1 / 4 off-peak, 0.04 / 2 / 8 peak; $ 0.003 / 0.15 / 0.6 and 0.006 / 0.3 / 1.2 |
+| pro prices | `const PRO` | ¥ 0.15 / 4.4 / 13.2 and 0.29 / 8.8 / 26.4; $ 0.022 / 0.66 / 1.98 and 0.044 / 1.32 / 3.96 |
+| amber "low balance" floor | `AMBER_FLOOR` | ¥30 / $5 |
 | peak windows, minutes UTC | `PEAK_UTC_WINDOWS` | `[60, 240]`, `[360, 600]` |
 
 The balance poll interval is `_TTL_S` in `dashboard/plugin_api.py` inside the package (45 s, cached server-side); changing that file needs a restart.

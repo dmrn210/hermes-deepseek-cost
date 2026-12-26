@@ -68,7 +68,7 @@ def _key() -> str | None:
 
 
 #: Fallbacks when the settings are empty: a code edit is not required to change them.
-_DEFAULT_RATES = {"rub": 13.3657, "usd": 0.1504}
+_DEFAULT_RATES = {"rub_per_cny": 13.3657, "rub_per_usd": 88.87}
 
 
 def _rate(value: Any, fallback: float) -> float:
@@ -80,8 +80,21 @@ def _rate(value: Any, fallback: float) -> float:
     return number if number > 0 else fallback
 
 
-def _rates() -> dict[str, float]:
-    """The exchange rates from ``plugins.entries.deepseek-cost.settings`` (read-only)."""
+def _flag(value: Any) -> bool:
+    """A checkbox from the settings: a bool, or its string spelling from the CLI."""
+    if isinstance(value, bool):
+        return value
+    return str(value).strip().lower() in ("1", "true", "yes", "on")
+
+
+def _rates() -> dict[str, Any]:
+    """Rates and the ruble switch from ``plugins.entries.deepseek-cost.settings`` (read-only).
+
+    Two rates because two wallets exist: a yuan account and a dollar account. Both are roubles per
+    unit, so the checkbox that shows an approximate rouble figure needs nothing else. Before 1.4 the
+    only dollar setting was "dollars per yuan"; a value left over from then is turned into roubles
+    per dollar so an existing install does not lose it.
+    """
     settings: dict[str, Any] = {}
     try:
         from hermes_cli.config import load_config
@@ -93,9 +106,16 @@ def _rates() -> dict[str, float]:
             settings = found if isinstance(found, dict) else {}
     except Exception:
         settings = {}
+
+    rub_per_cny = _rate(settings.get("rate_rub_per_cny"), _DEFAULT_RATES["rub_per_cny"])
+    rub_per_usd = _rate(settings.get("rate_rub_per_usd"), 0.0)
+    if rub_per_usd <= 0:
+        usd_per_cny = _rate(settings.get("rate_usd_per_cny"), 0.0)
+        rub_per_usd = rub_per_cny / usd_per_cny if usd_per_cny > 0 else _DEFAULT_RATES["rub_per_usd"]
     return {
-        "rub": _rate(settings.get("rate_rub_per_cny"), _DEFAULT_RATES["rub"]),
-        "usd": _rate(settings.get("rate_usd_per_cny"), _DEFAULT_RATES["usd"]),
+        "rub_per_cny": rub_per_cny,
+        "rub_per_usd": rub_per_usd,
+        "to_rub": _flag(settings.get("convert_to_rub")),
     }
 
 

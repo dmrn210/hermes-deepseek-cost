@@ -1,5 +1,5 @@
 name: deepseek-cost
-version: 1.3.1
+version: 1.4.0
 license: MIT
 author: Evgeny
 homepage: https://github.com/dmrn210/hermes-deepseek-cost
@@ -15,11 +15,15 @@ config_schema:
   rate_rub_per_cny:
     type: number
     default: 13.3657
-    description: "Рублей за один юань — пересчёт баланса в русском интерфейсе (Roubles per yuan for the Russian UI)."
-  rate_usd_per_cny:
+    description: "Рублей за один юань — чтобы показывать баланс юаневого счёта в рублях (Roubles per yuan)."
+  rate_rub_per_usd:
     type: number
-    default: 0.1504
-    description: "Долларов за один юань — пересчёт баланса в остальных языках (Dollars per yuan elsewhere)."
+    default: 88.87
+    description: "Рублей за один доллар — чтобы показывать баланс долларового счёта в рублях (Roubles per dollar)."
+  convert_to_rub:
+    type: boolean
+    default: false
+    description: "Показывать рядом с балансом примерную сумму в рублях. По умолчанию выключено (Show an approximate rouble figure next to the balance)."
 requires_env:
   - name: DEEPSEEK_API_KEY
     description: "DeepSeek API key, used only for the balance call (api.deepseek.com/user/balance)"
